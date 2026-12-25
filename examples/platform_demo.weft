@@ -1,0 +1,32 @@
+Window {
+  width: 300
+  height: 120
+  Column {
+    padding: 16
+    platform web {
+      Text {
+        text: "Veb versiya"
+        color: red
+        font.size: 18
+      }
+    } else platform mobile {
+      Text {
+        text: "Mobil versiya"
+        color: green
+        font.size: 18
+      }
+    } else platform desktop {
+      Text {
+        text: "Desktop versiya"
+        color: #3b82f6
+        font.size: 18
+      }
+    } else {
+      Text {
+        text: "Boshqa"
+        color: white
+        font.size: 18
+      }
+    }
+  }
+}

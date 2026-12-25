@@ -1,0 +1,25 @@
+Window {
+  width: 260
+  height: 170
+  property int rating: 3
+  property string evens: join(range(0, 10, 2), " ")
+  Column {
+    padding: 16
+    spacing: 12
+    Row {
+      spacing: 6
+      for i in range(5): Rectangle {
+        width: 28
+        height: 20
+        radius: 4
+        color: i < rating ? "#f59e0b" : "#e5e7eb"
+      }
+    }
+    Text {
+      text: "sum 1..5 = {sum(range(1, 6))}"
+    }
+    Text {
+      text: "evens: {evens}"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"Text { onClicked: log(\\\"x\\\") }\")"
+---
+error: `Text` has no signal `clicked`; available: none
+  --> t.weft:1:8
+  |
+1 | Text { onClicked: log("x") }
+  |        ^^^^^^^^^

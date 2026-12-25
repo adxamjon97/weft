@@ -1,0 +1,41 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "examples/apps/*"]
+
+[workspace.package]
+version = "0.2.114"
+edition = "2024"
+license = "MIT OR Apache-2.0 OR Zlib"
+rust-version = "1.92" # the newest that a default dependency asks for (rfd)
+repository = "https://github.com/adxamjon97/weft"
+readme = "crates/weft/README.md"
+keywords = ["gui", "ui", "declarative", "qml", "dsl"]
+categories = ["gui"]
+# What a published package holds: tests need the examples of this repository, so they stay here.
+include = ["/src/**", "/build.rs", "/LICENSE-*", "/README.md"]
+
+# The names without `-ui` belong to others on crates.io, so packages are `weft-ui-*`; code keeps the
+# short names (`weft::`, `weft_runtime::`).
+[workspace.dependencies]
+weft-codegen = { package = "weft-ui-codegen", path = "crates/weft-codegen", version = "0.2" }
+weft-compiler = { package = "weft-ui-compiler", path = "crates/weft-compiler", version = "0.2" }
+weft-interp = { package = "weft-ui-interp", path = "crates/weft-interp", version = "0.2" }
+weft-macros = { package = "weft-ui-macros", path = "crates/weft-macros", version = "0.2" }
+weft-runtime = { package = "weft-ui-runtime", path = "crates/weft-runtime", version = "0.2", default-features = false }
+weft-schema = { package = "weft-ui-schema", path = "crates/weft-schema", version = "0.2" }
+weft-syntax = { package = "weft-ui-syntax", path = "crates/weft-syntax", version = "0.2" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# What runs on every frame: speed over size. Keep in step with RELEASE_PROFILE in weft-cli.
+[profile.release.package.weft-ui-runtime]
+opt-level = 3
+[profile.release.package.tiny-skia]
+opt-level = 3
+[profile.release.package.tiny-skia-path]
+opt-level = 3

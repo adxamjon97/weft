@@ -1,0 +1,50 @@
+Window {
+  width: 460
+  height: 220
+  title: "Files"
+  property string chosen
+  property int count: 0
+  FileDialog {
+    id: picker
+    title: "Choose pictures"
+    multiple: true
+    extensions: ["png", "jpg"]
+    onAccepted: {
+      chosen = path
+      count = len(picker.paths)
+    }
+  }
+  FileDialog {
+    id: saver
+    mode: "save"
+    fileName: "report.txt"
+    onAccepted: chosen = path
+  }
+  Column {
+    padding: 16
+    spacing: 10
+    Row {
+      spacing: 8
+      Button {
+        text: "Open…"
+        primary: true
+        onClicked: picker.open = true
+      }
+      Button {
+        text: "Save…"
+        onClicked: saver.open = true
+      }
+      Button {
+        text: "Copy path"
+        onClicked: copyText(chosen)
+      }
+    }
+    TextInput {
+      width: 420
+      text <=> chosen
+    }
+    Text {
+      text: "Files: {count}"
+    }
+  }
+}

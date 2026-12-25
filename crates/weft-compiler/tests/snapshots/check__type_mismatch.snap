@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"Text { text: \\\"a\\\"; wrap: 3 }\")"
+---
+error: expected bool, found int
+  --> t.weft:1:25
+  |
+1 | Text { text: "a"; wrap: 3 }
+  |                         ^

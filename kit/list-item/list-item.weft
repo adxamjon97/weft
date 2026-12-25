@@ -1,0 +1,48 @@
+/// Row with an icon, a title, a subtitle and an arrow; sends `clicked`.
+component ListItem: Rectangle {
+  /// Built-in icon name; empty hides it.
+  property string icon: "folder"
+  /// Main line.
+  property string title: "Title"
+  /// Grey second line; empty hides it.
+  property string subtitle
+
+  color: hovered ? theme.surfaceHover : theme.surface
+  radius: 8
+  padding: 10
+
+  Row {
+    spacing: 12
+    align: center
+
+    if icon != "": Icon {
+      name: icon
+      color: theme.primary
+    }
+    Column {
+      grow: 1
+      spacing: 2
+
+      Text {
+        text: title
+      }
+      if subtitle != "": Text {
+        text: subtitle
+        color: theme.muted
+        font.size: 12
+      }
+    }
+    Icon {
+      name: "chevron-right"
+      size: 16
+      color: theme.muted
+    }
+  }
+}
+
+preview ListItem {
+  width: 320
+  icon: "file"
+  title: "Report.pdf"
+  subtitle: "2.4 MB, edited today"
+}

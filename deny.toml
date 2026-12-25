@@ -1,0 +1,33 @@
+# Licenses, sources and known faults of every dependency: `cargo deny check`.
+# A program made with Weft must be free to sell and to keep closed, so only licenses that allow
+# that without conditions on the program itself are listed. GPL, LGPL, AGPL and MPL are not.
+
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Zlib",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "Unicode-3.0",         # Unicode tables
+    "CDLA-Permissive-2.0", # webpki-roots: the list of certificate authorities
+]
+unused-allowed-license = "deny"
+
+[licenses.private]
+ignore = true # our own examples, `publish = false`
+
+[bans]
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+
+[advisories]
+unmaintained = "workspace" # of others: only what we chose ourselves

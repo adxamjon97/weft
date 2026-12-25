@@ -1,0 +1,36 @@
+model Todo {
+  int id
+  string title
+  bool completed
+}
+
+Window {
+  width: 380
+  height: 320
+  property list<Todo> todos: []
+  property string note: "loading…"
+
+  Http {
+    id: api
+    url: "https://jsonplaceholder.typicode.com/todos"
+    headers: ["Accept: application/json"]
+    onLoaded(body): {
+      todos = fromJson(body)
+      note = "{todos.length} items"
+    }
+    onFailed(err): note = "failed: {err}"
+  }
+
+  Column {
+    padding: 14
+    spacing: 4
+    Text {
+      text: api.loading ? "loading…" : note
+      color: "#6b7280"
+    }
+    for t in todos: Text {
+      text: t.completed ? "✓ {t.title}" : "• {t.title}"
+      color: t.completed ? "#16a34a" : "#111827"
+    }
+  }
+}

@@ -1,0 +1,54 @@
+/// Card with a picture on top, a title and a subtitle.
+component MediaCard: Rectangle {
+  /// Picture file (PNG, JPEG, WebP, SVG); empty shows a placeholder.
+  property string image
+  /// Bold title under the picture.
+  property string title: "Title"
+  /// Grey line under the title.
+  property string subtitle
+
+  color: theme.surface
+  border.color: theme.border
+  border.width: 1
+  radius: theme.radius
+
+  if image == "" {
+    Rectangle {
+      height: 140
+      color: theme.surfaceHover
+      align: center
+
+      Icon {
+        name: "image"
+        size: 36
+        color: theme.muted
+      }
+    }
+  } else {
+    Image {
+      source: image
+      height: 140
+      fit: cover
+    }
+  }
+  Column {
+    padding: 14
+    spacing: 4
+
+    Text {
+      text: title
+      font.bold: true
+    }
+    Text {
+      text: subtitle
+      color: theme.muted
+      font.size: 13
+    }
+  }
+}
+
+preview MediaCard {
+  width: 260
+  title: "Mountain lake"
+  subtitle: "Chimgan, 2 hours from Tashkent"
+}

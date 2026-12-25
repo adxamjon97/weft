@@ -1,0 +1,28 @@
+Window {
+  width: 300
+  height: 220
+  property list<int> nums: [5, 2, 8, 1]
+  property list<string> words: ["beta", "alpha", "gamma"]
+  property string sortedNums: join(sorted(nums), ", ")
+  property string revWords: join(reversed(words), " ")
+  property string sortWords: join(sorted(words), " | ")
+  Column {
+    padding: 14
+    spacing: 6
+    Text {
+      text: "sum: {sum(nums)}"
+    }
+    Text {
+      text: "avg: {avg(nums)}"
+    }
+    Text {
+      text: "sorted: {sortedNums}"
+    }
+    Text {
+      text: "reversed: {revWords}"
+    }
+    Text {
+      text: "words: {sortWords}"
+    }
+  }
+}

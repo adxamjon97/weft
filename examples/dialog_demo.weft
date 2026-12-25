@@ -1,0 +1,45 @@
+Window {
+  width: 360
+  height: 240
+  property bool confirmOpen: false
+  Column {
+    padding: 16
+    spacing: 10
+    Text {
+      text: "Delete this item?"
+    }
+    Button {
+      text: "Delete…"
+      onClicked: confirmOpen = true
+    }
+  }
+  Dialog {
+    open: confirmOpen
+    Rectangle {
+      width: 260
+      height: 140
+      color: "#ffffff"
+      radius: 12
+      Column {
+        padding: 18
+        spacing: 14
+        Text {
+          text: "This cannot be undone."
+        }
+        Row {
+          spacing: 8
+          justify: "end"
+          Button {
+            text: "Cancel"
+            onClicked: confirmOpen = false
+          }
+          Button {
+            text: "Delete"
+            primary: true
+            onClicked: confirmOpen = false
+          }
+        }
+      }
+    }
+  }
+}

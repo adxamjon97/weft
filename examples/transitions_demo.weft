@@ -1,0 +1,68 @@
+// Enter / exit transitions. Each card declares `enter: slide <ms>` so it slides and fades in when
+// it first appears, and `exit: scale <ms>` so it is kept on screen and scales/fades out when
+// removed from the `for` list (toggled by the button). Kinds: `fade`, `slide`, `scale`. The native
+// backend retains exiting nodes until the animation finishes; render a mid-enter frame with
+// `weft render --time <ms>`.
+
+Window {
+  width: 360
+  height: 320
+  padding: 20
+  property list<string> items: ["Birinchi", "Ikkinchi", "Uchinchi", "To'rtinchi"]
+  property int count: 4
+
+  Column {
+    spacing: 12
+
+    Text {
+      text: "Enter / exit animatsiyalari"
+      font.size: 20
+      font.bold: true
+    }
+
+    Row {
+      spacing: 8
+      Button {
+        text: "Qo'shish"
+        onClicked: {
+          count = count + 1
+          items = append(items, "Karta " + count)
+        }
+      }
+      Button {
+        text: "Olib tashlash"
+        onClicked: {
+          if items.length > 0 {
+            items = without(items, items[items.length - 1])
+          }
+        }
+      }
+    }
+
+    Column {
+      spacing: 8
+      for it in items: Rectangle {
+        width: 320
+        height: 44
+        radius: 10
+        color: "#eef2ff"
+        enter: slide 250 easeOut
+        exit: scale 250 easeIn
+        Row {
+          padding: 12
+          spacing: 10
+          Rectangle {
+            width: 10
+            height: 10
+            radius: 5
+            color: "#6366f1"
+          }
+          Text {
+            text: it
+            font.size: 15
+          }
+        }
+      }
+    }
+  }
+}

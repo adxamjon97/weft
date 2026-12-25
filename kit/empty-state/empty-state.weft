@@ -1,0 +1,54 @@
+/// Placeholder for an empty list or page, with an action button.
+component EmptyState: Column {
+  /// Built-in icon name.
+  property string icon: "folder"
+  /// Bold line.
+  property string title: "Nothing here yet"
+  /// Explanation under the title.
+  property string text
+  /// Button caption; empty hides the button.
+  property string action
+  /// Sent when the button is pressed.
+  signal triggered()
+
+  id: state
+  spacing: 10
+  align: center
+  padding: 24
+
+  Rectangle {
+    width: 56
+    height: 56
+    radius: 28
+    color: theme.surfaceHover
+    align: center
+
+    Icon {
+      name: icon
+      size: 26
+      color: theme.muted
+    }
+  }
+  Text {
+    text: title
+    font.bold: true
+    font.size: 16
+  }
+  Text {
+    text: text
+    color: theme.muted
+  }
+  if action != "": Button {
+    text: action
+    primary: true
+    onClicked: state.triggered()
+  }
+}
+
+preview EmptyState {
+  width: 340
+  icon: "users"
+  title: "No customers yet"
+  text: "Add your first customer to get started."
+  action: "Add customer"
+}

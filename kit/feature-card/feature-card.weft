@@ -1,0 +1,45 @@
+/// Icon in a tinted square, a title and a short description.
+component FeatureCard: Rectangle {
+  /// Built-in icon name (see the Icon element).
+  property string icon: "star"
+  /// Bold title.
+  property string title: "Feature"
+  /// One or two sentences.
+  property string description
+
+  color: theme.surface
+  border.color: theme.border
+  border.width: 1
+  radius: theme.radius
+  padding: 18
+  spacing: 10
+
+  Rectangle {
+    width: 40
+    height: 40
+    radius: 10
+    color: theme.surfaceHover
+    align: center
+
+    Icon {
+      name: icon
+      color: theme.primary
+    }
+  }
+  Text {
+    text: title
+    font.bold: true
+  }
+  Text {
+    text: description
+    color: theme.muted
+    wrap: true
+  }
+}
+
+preview FeatureCard {
+  width: 260
+  icon: "chart"
+  title: "Live charts"
+  description: "Draw data with vector paths, sharp on every screen."
+}

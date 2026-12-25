@@ -1,0 +1,37 @@
+// Hisoblagiç: xossa, boğlaniş, Rust uçun signal va `agar` şarti.
+Oyna Boşlaş
+  id: root
+  sarlavha: "Hisoblagiç"
+  eni: 320
+  böyi: 200
+  tekislaş: markaz
+
+  xossa butun hisob: 0
+  signal tozala()
+
+  Ustun Boşlaş
+    tekislaş: markaz
+    oraliq: 12
+
+    Matn Boşlaş
+      matn: "Qiymat: {hisob}"
+      şrift.ölçam: 20
+      rang: hisob < 0 ? "#d33" : "#222"
+    Tugaş
+    Qator Boşlaş
+      oraliq: 8
+      Tugma Boşlaş
+        matn: "-"
+        bosilganda: hisob -= 1
+      Tugaş
+      Tugma Boşlaş
+        matn: "+"
+        asosiy: ha
+        bosilganda: hisob += 1
+      Tugaş
+    Tugaş
+    agar hisob > 10: Matn Boşlaş
+      matn: "Katta!"
+    Tugaş
+  Tugaş
+Tugaş

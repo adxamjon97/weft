@@ -1,0 +1,65 @@
+// Проект из нескольких файлов: components/ подключается сам, widgets/ через import, шейдер в своём .wgsl.
+// Run: weft run examples/dashboard/main.weft   (меняйте любой файл, окно обновится)
+import { Header } from "widgets/header.weft"
+
+Window {
+  title: "Dashboard"
+  width: 760
+  height: 460
+  padding: 16
+  spacing: 12
+  background: "#f4f5f7"
+
+  property real speed: 1.0
+  property int visits: 1280
+
+  Header {
+    title: "Weft dashboard"
+    subtitle: "components/ + widgets/ + shaders/"
+  }
+
+  Row {
+    spacing: 12
+
+    StatCard {
+      label: "Visits"
+      value: "{visits}"
+      accent: "#2563eb"
+    }
+    StatCard {
+      label: "Speed"
+      value: "{round(speed * 10) / 10}x"
+      accent: "#8b5cf6"
+    }
+    StatCard {
+      label: "Status"
+      value: speed > 2 ? "fast" : "calm"
+      accent: "#16a34a"
+    }
+  }
+
+  Shader {
+    grow: 1
+    p1: speed
+    source: file("shaders/plasma.wgsl")
+  }
+
+  Row {
+    spacing: 12
+    align: center
+
+    Text {
+      text: "Speed"
+    }
+    Slider {
+      grow: 1
+      min: 0
+      max: 4
+      value <=> speed
+    }
+    Button {
+      text: "+100 visits"
+      onClicked: visits += 100
+    }
+  }
+}

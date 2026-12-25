@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"Column { if true { Text { id: t } }\\n Text { text: t.text } }\")"
+---
+error: `t` is inside an `if`/`for` block and cannot be used from outside it
+  --> t.weft:2:15
+  |
+2 |  Text { text: t.text } }
+  |               ^

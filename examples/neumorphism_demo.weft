@@ -1,0 +1,352 @@
+// Мягкий рельеф: свет слева сверху, тень справа снизу. Элемент того же цвета, что и фон, его
+// выделяют две тени: снаружи — выпуклый, внутри (`shadow.inset`) — вдавленный.
+// Тень только украшает: границу кнопок и полей видно и без неё (3:1), фокус — отдельной рамкой.
+// Run: weft run examples/neumorphism_demo.weft
+theme SoftDark: weft {
+  background: "#333854"
+  text: "#eef0fa"
+  muted: "#bcc2dc"
+  primary: "#aeb8ff"
+  primaryHover: "#c3caff"
+  primaryPressed: "#96a2f5"
+  onPrimary: "#1b1e33"
+  surface: "#00000000"
+  surfaceHover: "#ffffff0d"
+  surfacePressed: "#00000000"
+  border: "#8f97c0"
+  radius: 14
+}
+
+theme SoftLight: weft {
+  background: "#e3e7f1"
+  text: "#262e45"
+  muted: "#4d5772"
+  primary: "#3f4cc8"
+  primaryHover: "#3340b4"
+  primaryPressed: "#28349c"
+  onPrimary: "#ffffff"
+  surface: "#00000000"
+  surfaceHover: "#ffffff40"
+  surfacePressed: "#00000000"
+  border: "#6c7692"
+  radius: 14
+}
+
+store Soft {
+  property bool dark: true
+  property color top: dark ? "#3a4060" : "#e9ecf4"
+  property color middle: dark ? "#333854" : "#e3e7f1"
+  property color bottom: dark ? "#2c304a" : "#dde2ee"
+  property color shade: dark ? "#1d2036" : "#b4bed2"
+  property color light: dark ? "#4a517899" : "#ffffff99"
+  property color up: dark ? "#6fddb2" : "#0a5f42"
+  property color down: dark ? "#ffa8a0" : "#a3231b"
+}
+
+component Raised: Rectangle {
+  radius: 20
+  gradient.from: Soft.top
+  gradient.to: Soft.middle
+  gradient.angle: 45
+  shadow.color: Soft.shade
+  shadow.blur: 20
+  shadow.x: 8
+  shadow.y: 8
+  shadow2.color: Soft.light
+  shadow2.blur: 16
+  shadow2.x: -6
+  shadow2.y: -6
+}
+
+component Well: Rectangle {
+  radius: 14
+  color: Soft.middle
+  shadow.inset: true
+  shadow.color: Soft.shade
+  shadow.blur: 9
+  shadow.x: 4
+  shadow.y: 4
+  shadow2.color: Soft.light
+  shadow2.blur: 8
+  shadow2.x: -3
+  shadow2.y: -3
+}
+
+// Приподнятая, а пока нажата (или `down`) — вдавленная.
+component SoftButton: Rectangle {
+  property string text: ""
+  property bool primary: false
+  property bool down: false
+  property bool sunk: down || button.pressed
+  signal pushed
+
+  height: 44
+  radius: 14
+  gradient.from: sunk ? Soft.middle : Soft.top
+  gradient.to: Soft.middle
+  gradient.angle: 45
+  shadow.inset: sunk
+  shadow.color: Soft.shade
+  shadow.blur: 10
+  shadow.x: 4
+  shadow.y: 4
+  shadow2.color: Soft.light
+  shadow2.blur: 8
+  shadow2.x: -3
+  shadow2.y: -3
+  Button {
+    id: button
+    height: 44
+    text: parent.text
+    primary: parent.primary
+    onClicked: pushed()
+  }
+}
+
+component Kpi: Raised {
+  property string icon: ""
+  property string label: ""
+  property string number: ""
+  property string change: ""
+  property bool good: true
+
+  width: 100                 // одинаковая ширина у всех: сколько места, решает `grow`
+  grow: 1
+  padding: 24
+  Row {
+    spacing: 16
+    align: center
+    Well {
+      width: 52
+      height: 52
+      align: center
+      Icon {
+        name: icon
+        size: 24
+        color: theme.primary
+      }
+    }
+    Column {
+      spacing: 2
+      Text {
+        text: label
+        color: theme.muted
+      }
+      Text {
+        text: number
+        font.size: 24
+        font.bold: true
+      }
+      Text {
+        text: change
+        color: good ? Soft.up : Soft.down
+      }
+    }
+  }
+}
+
+Window {
+  title: "Soft relief"
+  width: 1120
+  height: 760
+  theme: Soft.dark ? "SoftDark" : "SoftLight"
+  gradient.from: Soft.top
+  gradient.to: Soft.bottom
+  gradient.angle: 45
+
+  property string period: "Hafta"
+  property list<real> income: [31.0, 34, 29, 37, 40, 38, 48]
+
+  Column {
+    padding: 32
+    spacing: 24
+
+    Row {
+      align: center
+      Column {
+        grow: 1
+        spacing: 2
+        Text {
+          text: "Bugungi savdo"
+          font.size: 26
+          font.bold: true
+        }
+        Text {
+          text: "Namuna: raqamlar haqiqiy emas"
+          color: theme.muted
+        }
+      }
+      SoftButton {
+        width: 140
+        text: Soft.dark ? "Yorugʻ rejim" : "Toʻq rejim"
+        onPushed: Soft.dark = !Soft.dark
+      }
+    }
+
+    Row {
+      spacing: 24
+      Kpi {
+        icon: "chart"
+        label: "Tushum, soʻm"
+        number: "48 250 000"
+        change: "▲ +12% kechagiga"
+      }
+      Kpi {
+        icon: "cart"
+        label: "Sotilgan, dona"
+        number: "64"
+        change: "▲ +5 kechagiga"
+      }
+      Kpi {
+        icon: "refresh"
+        label: "Qaytarilgan, dona"
+        number: "3"
+        change: "▲ +1 kechagidan koʻp"
+        good: false
+      }
+    }
+
+    Row {
+      spacing: 24
+      Raised {
+        width: 300
+        grow: 3
+        padding: 24
+        Column {
+          spacing: 16
+          Row {
+            align: center
+            Text {
+              grow: 1
+              text: "Tushum, mln soʻm"
+              font.size: 18
+              font.bold: true
+            }
+            Well {
+              padding: 5
+              Row {
+                spacing: 4
+                for name in ["Kun", "Hafta", "Oy"]: Rectangle {
+                  width: 76
+                  height: 36
+                  radius: 10
+                  align: center
+                  color: name == period ? Soft.top : "#00000000"
+                  border.width: name == period ? 1 : 0
+                  border.color: theme.primary
+                  shadow.color: name == period ? Soft.shade : "#00000000"
+                  shadow.blur: 6
+                  shadow.x: 2
+                  shadow.y: 2
+                  onClicked: period = name
+                  Text {
+                    text: name
+                    color: name == period ? theme.primary : theme.muted
+                    font.bold: name == period
+                  }
+                }
+              }
+            }
+          }
+          Canvas {
+            height: 170
+            onDraw: {
+              stroke(alpha(theme.border, 0.35), 1)
+              line(0, 1, width, 1)
+              line(0, height / 2, width, height / 2)
+              line(0, height - 1, width, height - 1)
+              stroke(theme.primary, 3)
+              polyline(income, 0, 50)
+            }
+          }
+          Row {
+            justify: between
+            for day in ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"]: Text {
+              text: day
+              color: theme.muted
+            }
+          }
+        }
+      }
+      Raised {
+        width: 200
+        grow: 2
+        padding: 24
+        Column {
+          spacing: 10
+          Text {
+            text: "Oylik reja"
+            font.size: 18
+            font.bold: true
+          }
+          Text {
+            text: "820 / 1 200 mln soʻm"
+          }
+          Well {
+            height: 16
+            radius: 8
+            padding: 3
+            border.width: 1
+            border.color: theme.border
+            Row {
+              Rectangle {
+                grow: 68
+                height: 10
+                radius: 5
+                color: theme.primary
+              }
+              Rectangle {
+                grow: 32
+              }
+            }
+          }
+          Text {
+            text: "68% bajarildi, 380 mln qoldi"
+            color: theme.muted
+          }
+          Text {
+            text: "Mahsulot qidirish"
+            font.bold: true
+          }
+          Well {
+            radius: 8
+            TextInput {
+              height: 44
+              text: "Uzuk 585"
+            }
+          }
+          Switch {
+            text: "Faqat omborda borlari"
+            checked: true
+          }
+        }
+      }
+    }
+
+    Raised {
+      padding: 24
+      Row {
+        spacing: 20
+        SoftButton {
+          width: 170
+          text: "Hisobotni ochish"
+          primary: true
+        }
+        SoftButton {
+          width: 110
+          text: "Eksport"
+        }
+        SoftButton {
+          width: 110
+          text: "Bosilgan"
+          down: true
+        }
+        SoftButton {
+          width: 110
+          text: "Oʻchirilgan"
+          enabled: false
+        }
+      }
+    }
+  }
+}

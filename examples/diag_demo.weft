@@ -1,0 +1,20 @@
+Window {
+  width: 240
+  height: 120
+  property int n: dbg(21 * 2)
+  Column {
+    padding: 16
+    Button {
+      text: "bos"
+      onClicked: {
+        print("bosildi: {n}")
+        log("hodisa")
+      }
+    }
+    Text {
+      text: "n = {n}"
+      color: white
+      font.size: 16
+    }
+  }
+}

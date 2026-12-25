@@ -1,0 +1,317 @@
+// Каталог элементов: все встроенные элементы на одном экране. Тема меняется сверху,
+// со стороны: weft run examples/gallery/main.weft --theme material
+// Вкладки: Basics, Choices, Lists, Media.
+// Run: weft run examples/gallery/main.weft
+Window {
+  title: "Weft gallery"
+  width: 760
+  height: 460
+  padding: 20
+  spacing: 16
+
+  property string name: "Ann"
+  property bool notify: true
+  property real volume: 40
+  property int clicks: 0
+  property string size: "Medium"
+  property bool wifi: true
+  property real progress: 0.65
+  property list<string> icons: ["home", "search", "user", "mail", "bell", "settings", "heart", "star", "calendar", "chart", "cart", "folder", "image", "download", "edit", "trash"]
+  property list<string> people: ["Ann", "Bob", "Carol", "Dave", "Eve", "Frank", "Grace", "Heidi", "Ivan", "Judy", "Karim", "Laylo", "Malika", "Nodir"]
+
+  Column {
+    spacing: 2
+
+    Text {
+      text: "Gallery"
+      font.size: 24
+      font.bold: true
+    }
+    Text {
+      text: "Every built-in element in the current theme"
+      opacity: 0.6
+    }
+  }
+
+  TabView {
+    grow: 1
+
+    Tab {
+      title: "Basics"
+      padding: 16
+
+      Row {
+        spacing: 16
+        grow: 1
+
+        Column {
+          grow: 1
+          spacing: 12
+
+          Text {
+            text: "Buttons"
+            font.bold: true
+          }
+          Row {
+            spacing: 8
+
+            Button {
+              text: "Primary"
+              primary: true
+              onClicked: clicks += 1
+            }
+            Button {
+              text: "Secondary"
+              onClicked: clicks += 1
+            }
+            Button {
+              text: "Disabled"
+              enabled: false
+            }
+          }
+          Text {
+            text: "Clicked {clicks} times"
+            opacity: 0.6
+          }
+
+          Text {
+            text: "Input"
+            font.bold: true
+          }
+          TextInput {
+            text <=> name
+            placeholder: "Your name"
+          }
+          TextInput {
+            placeholder: "Placeholder text"
+          }
+          Text {
+            text: "Hello, {name}!"
+          }
+        }
+
+        Column {
+          grow: 1
+          spacing: 12
+
+          Text {
+            text: "Choices"
+            font.bold: true
+          }
+          Checkbox {
+            text: "Notifications"
+            checked <=> notify
+          }
+          Checkbox {
+            text: "Unchecked option"
+          }
+
+          Text {
+            text: "Slider: {round(volume)}"
+            font.bold: true
+          }
+          Slider {
+            min: 0
+            max: 100
+            value <=> volume
+          }
+
+          Text {
+            text: "Shapes"
+            font.bold: true
+          }
+          Row {
+            spacing: 8
+
+            Rectangle {
+              width: 56
+              height: 40
+              radius: 8
+              color: "#2563eb"
+            }
+            Rectangle {
+              width: 56
+              height: 40
+              radius: 20
+              color: "#16a34a"
+            }
+            Rectangle {
+              width: 56
+              height: 40
+              radius: 0
+              color: "#f59e0b"
+              border.width: 2
+              border.color: "#92400e"
+            }
+          }
+        }
+      }
+    }
+
+    Tab {
+      title: "Choices"
+      padding: 16
+      spacing: 12
+
+      Row {
+        spacing: 24
+
+        Column {
+          spacing: 10
+
+          Text {
+            text: "Size: {size}"
+            font.bold: true
+          }
+          RadioButton {
+            text: "Small"
+            onToggled(checked): if checked {
+              size = "Small"
+            }
+          }
+          RadioButton {
+            text: "Medium"
+            checked: true
+            onToggled(checked): if checked {
+              size = "Medium"
+            }
+          }
+          RadioButton {
+            text: "Large"
+            onToggled(checked): if checked {
+              size = "Large"
+            }
+          }
+        }
+
+        Column {
+          spacing: 10
+
+          Text {
+            text: "Switches"
+            font.bold: true
+          }
+          Switch {
+            text: "Wi-Fi"
+            checked <=> wifi
+          }
+          Switch {
+            text: "Bluetooth"
+          }
+        }
+
+        Column {
+          spacing: 10
+
+          Text {
+            text: "ComboBox"
+            font.bold: true
+          }
+          ComboBox {
+            options: ["Tashkent", "Samarkand", "Bukhara", "Khiva"]
+            placeholder: "Choose a city"
+          }
+          ComboBox {
+            options: ["Light", "Dark", "System"]
+            currentIndex: 2
+          }
+        }
+      }
+
+      Text {
+        text: "Progress: {round(progress * 100)}%"
+        font.bold: true
+      }
+      ProgressBar {
+        value: progress
+      }
+      Slider {
+        value <=> progress
+      }
+    }
+
+    Tab {
+      title: "Lists"
+      padding: 16
+
+      Row {
+        spacing: 16
+        grow: 1
+
+        ListView {
+          width: 220
+          grow: 0
+          spacing: 8
+
+          for person, index in people: Text {
+            text: "{index + 1}. {person}"
+          }
+        }
+
+        Column {
+          grow: 1
+          spacing: 8
+
+          Text {
+            text: "TextArea"
+            font.bold: true
+          }
+          TextArea {
+            grow: 1
+            placeholder: "Write a few lines..."
+            text: "First line\nSecond line"
+          }
+        }
+      }
+    }
+
+    Tab {
+      title: "Media"
+      padding: 16
+      spacing: 14
+
+      Row {
+        spacing: 16
+        align: center
+
+        Svg {
+          width: 72
+          height: 72
+          source: "<svg viewBox='0 0 100 100'><defs><linearGradient id='g' x2='1' y2='1'><stop offset='0' stop-color='#6366f1'/><stop offset='1' stop-color='#ec4899'/></linearGradient></defs><rect x='4' y='4' width='92' height='92' rx='24' fill='url(#g)'/><path d='M24 34l10 34 16-26 16 26 10-34' fill='none' stroke='white' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+        }
+        Column {
+          spacing: 4
+
+          Text {
+            text: "Svg, Icon, Image"
+            font.bold: true
+          }
+          Text {
+            text: "Vector pictures stay sharp at any size; icons follow the theme"
+            opacity: 0.6
+          }
+        }
+      }
+
+      Grid {
+        columns: 8
+        spacing: 10
+
+        for icon in icons: Column {
+          spacing: 4
+          align: center
+
+          Icon {
+            name: icon
+            size: 22
+          }
+          Text {
+            text: icon
+            font.size: 11
+            opacity: 0.6
+          }
+        }
+      }
+    }
+  }
+}

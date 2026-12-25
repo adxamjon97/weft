@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"Text { Rectangle {} }\")"
+---
+error: `Text` cannot have child elements
+  --> t.weft:1:8
+  |
+1 | Text { Rectangle {} }
+  |        ^^^^^^^^^^^^

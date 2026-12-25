@@ -1,0 +1,9 @@
+---
+source: crates/weft-syntax/tests/parse.rs
+expression: "err(\"Text { text: \\\"hello }\")"
+---
+error: unterminated string
+  --> test.weft:1:14
+  |
+1 | Text { text: "hello }
+  |              ^^^^^^^^

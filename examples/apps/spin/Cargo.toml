@@ -1,0 +1,8 @@
+[package]
+name = "spin-app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+weft-ui = { path = "../../../crates/weft", features = ["gpu"] }

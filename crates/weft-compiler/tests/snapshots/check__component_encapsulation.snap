@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"component C: Rectangle { Text { text: secret } }\\nWindow { property string secret; C {} }\")"
+---
+error: unknown name `secret`
+  --> t.weft:1:39
+  |
+1 | component C: Rectangle { Text { text: secret } }
+  |                                       ^^^^^^

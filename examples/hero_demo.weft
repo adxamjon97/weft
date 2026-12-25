@@ -1,0 +1,41 @@
+// Full-window gradient background (hero / splash screens).
+Window {
+  width: 420
+  height: 280
+  gradient.from: "#2b5876"
+  gradient.to: "#4e4376"
+  gradient.angle: 60
+
+  Column {
+    padding: 40
+    spacing: 14
+    justify: "center"
+
+    Text {
+      text: "Weft"
+      color: "#ffffff"
+      font.size: 40
+    }
+    Text {
+      text: "Bitta til — barcha platforma"
+      color: "#d7d0ea"
+      font.size: 18
+    }
+
+    Rectangle {
+      width: 170
+      height: 46
+      radius: 23
+      color: "#ffffff"
+      shadow.color: "#00000055"
+      shadow.blur: 16
+      shadow.y: 6
+      Text {
+        text: "Boshlash"
+        color: "#2b5876"
+        font.size: 17
+        padding: 13
+      }
+    }
+  }
+}

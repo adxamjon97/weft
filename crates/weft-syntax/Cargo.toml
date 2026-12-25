@@ -1,0 +1,20 @@
+[package]
+name = "weft-ui-syntax"
+description = "Lexer, parser and AST of the Weft UI language"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["gui", "parser-implementations"]
+include.workspace = true
+
+[lib]
+name = "weft_syntax"
+
+[dependencies]
+
+[dev-dependencies]
+insta = "1"

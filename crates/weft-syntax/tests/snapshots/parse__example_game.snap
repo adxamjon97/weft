@@ -1,0 +1,952 @@
+---
+source: crates/weft-syntax/tests/parse.rs
+expression: doc
+---
+Document {
+    imports: [],
+    components: [],
+    root: Some(
+        Element {
+            kind: Ident {
+                name: "Window",
+                span: Span {
+                    start: 152,
+                    end: 158,
+                },
+            },
+            members: [
+                Binding {
+                    path: [
+                        Ident {
+                            name: "width",
+                            span: Span {
+                                start: 163,
+                                end: 168,
+                            },
+                        },
+                    ],
+                    value: Expr {
+                        kind: Int(
+                            960,
+                        ),
+                        span: Span {
+                            start: 170,
+                            end: 173,
+                        },
+                    },
+                    span: Span {
+                        start: 163,
+                        end: 173,
+                    },
+                },
+                Binding {
+                    path: [
+                        Ident {
+                            name: "height",
+                            span: Span {
+                                start: 176,
+                                end: 182,
+                            },
+                        },
+                    ],
+                    value: Expr {
+                        kind: Int(
+                            600,
+                        ),
+                        span: Span {
+                            start: 184,
+                            end: 187,
+                        },
+                    },
+                    span: Span {
+                        start: 176,
+                        end: 187,
+                    },
+                },
+                PropertyDecl {
+                    ty: Named(
+                        Ident {
+                            name: "real",
+                            span: Span {
+                                start: 199,
+                                end: 203,
+                            },
+                        },
+                    ),
+                    name: Ident {
+                        name: "speed",
+                        span: Span {
+                            start: 204,
+                            end: 209,
+                        },
+                    },
+                    init: Some(
+                        Expr {
+                            kind: Real(
+                                1.0,
+                            ),
+                            span: Span {
+                                start: 211,
+                                end: 214,
+                            },
+                        },
+                    ),
+                    persist: false,
+                    span: Span {
+                        start: 190,
+                        end: 214,
+                    },
+                },
+                Child(
+                    Element {
+                        kind: Ident {
+                            name: "Row",
+                            span: Span {
+                                start: 218,
+                                end: 221,
+                            },
+                        },
+                        members: [
+                            Binding {
+                                path: [
+                                    Ident {
+                                        name: "grow",
+                                        span: Span {
+                                            start: 228,
+                                            end: 232,
+                                        },
+                                    },
+                                ],
+                                value: Expr {
+                                    kind: Int(
+                                        1,
+                                    ),
+                                    span: Span {
+                                        start: 234,
+                                        end: 235,
+                                    },
+                                },
+                                span: Span {
+                                    start: 228,
+                                    end: 235,
+                                },
+                            },
+                            Child(
+                                Element {
+                                    kind: Ident {
+                                        name: "Viewport3D",
+                                        span: Span {
+                                            start: 240,
+                                            end: 250,
+                                        },
+                                    },
+                                    members: [
+                                        Id(
+                                            Ident {
+                                                name: "scene",
+                                                span: Span {
+                                                    start: 335,
+                                                    end: 340,
+                                                },
+                                            },
+                                        ),
+                                        Binding {
+                                            path: [
+                                                Ident {
+                                                    name: "grow",
+                                                    span: Span {
+                                                        start: 347,
+                                                        end: 351,
+                                                    },
+                                                },
+                                            ],
+                                            value: Expr {
+                                                kind: Int(
+                                                    1,
+                                                ),
+                                                span: Span {
+                                                    start: 353,
+                                                    end: 354,
+                                                },
+                                            },
+                                            span: Span {
+                                                start: 347,
+                                                end: 354,
+                                            },
+                                        },
+                                        Binding {
+                                            path: [
+                                                Ident {
+                                                    name: "renderer",
+                                                    span: Span {
+                                                        start: 361,
+                                                        end: 369,
+                                                    },
+                                                },
+                                            ],
+                                            value: Expr {
+                                                kind: Str(
+                                                    [
+                                                        Text(
+                                                            "game::Scene",
+                                                        ),
+                                                    ],
+                                                ),
+                                                span: Span {
+                                                    start: 371,
+                                                    end: 384,
+                                                },
+                                            },
+                                            span: Span {
+                                                start: 361,
+                                                end: 384,
+                                            },
+                                        },
+                                    ],
+                                    span: Span {
+                                        start: 240,
+                                        end: 390,
+                                    },
+                                },
+                            ),
+                            Child(
+                                Element {
+                                    kind: Ident {
+                                        name: "Column",
+                                        span: Span {
+                                            start: 395,
+                                            end: 401,
+                                        },
+                                    },
+                                    members: [
+                                        Binding {
+                                            path: [
+                                                Ident {
+                                                    name: "width",
+                                                    span: Span {
+                                                        start: 410,
+                                                        end: 415,
+                                                    },
+                                                },
+                                            ],
+                                            value: Expr {
+                                                kind: Int(
+                                                    220,
+                                                ),
+                                                span: Span {
+                                                    start: 417,
+                                                    end: 420,
+                                                },
+                                            },
+                                            span: Span {
+                                                start: 410,
+                                                end: 420,
+                                            },
+                                        },
+                                        Binding {
+                                            path: [
+                                                Ident {
+                                                    name: "padding",
+                                                    span: Span {
+                                                        start: 427,
+                                                        end: 434,
+                                                    },
+                                                },
+                                            ],
+                                            value: Expr {
+                                                kind: Int(
+                                                    12,
+                                                ),
+                                                span: Span {
+                                                    start: 436,
+                                                    end: 438,
+                                                },
+                                            },
+                                            span: Span {
+                                                start: 427,
+                                                end: 438,
+                                            },
+                                        },
+                                        Binding {
+                                            path: [
+                                                Ident {
+                                                    name: "spacing",
+                                                    span: Span {
+                                                        start: 445,
+                                                        end: 452,
+                                                    },
+                                                },
+                                            ],
+                                            value: Expr {
+                                                kind: Int(
+                                                    8,
+                                                ),
+                                                span: Span {
+                                                    start: 454,
+                                                    end: 455,
+                                                },
+                                            },
+                                            span: Span {
+                                                start: 445,
+                                                end: 455,
+                                            },
+                                        },
+                                        Child(
+                                            Element {
+                                                kind: Ident {
+                                                    name: "Text",
+                                                    span: Span {
+                                                        start: 462,
+                                                        end: 466,
+                                                    },
+                                                },
+                                                members: [
+                                                    Binding {
+                                                        path: [
+                                                            Ident {
+                                                                name: "text",
+                                                                span: Span {
+                                                                    start: 477,
+                                                                    end: 481,
+                                                                },
+                                                            },
+                                                        ],
+                                                        value: Expr {
+                                                            kind: Str(
+                                                                [
+                                                                    Text(
+                                                                        "Speed ",
+                                                                    ),
+                                                                    Expr(
+                                                                        Expr {
+                                                                            kind: Name(
+                                                                                "speed",
+                                                                            ),
+                                                                            span: Span {
+                                                                                start: 491,
+                                                                                end: 496,
+                                                                            },
+                                                                        },
+                                                                    ),
+                                                                ],
+                                                            ),
+                                                            span: Span {
+                                                                start: 483,
+                                                                end: 498,
+                                                            },
+                                                        },
+                                                        span: Span {
+                                                            start: 477,
+                                                            end: 498,
+                                                        },
+                                                    },
+                                                ],
+                                                span: Span {
+                                                    start: 462,
+                                                    end: 506,
+                                                },
+                                            },
+                                        ),
+                                        Child(
+                                            Element {
+                                                kind: Ident {
+                                                    name: "Slider",
+                                                    span: Span {
+                                                        start: 513,
+                                                        end: 519,
+                                                    },
+                                                },
+                                                members: [
+                                                    Binding {
+                                                        path: [
+                                                            Ident {
+                                                                name: "min",
+                                                                span: Span {
+                                                                    start: 530,
+                                                                    end: 533,
+                                                                },
+                                                            },
+                                                        ],
+                                                        value: Expr {
+                                                            kind: Int(
+                                                                0,
+                                                            ),
+                                                            span: Span {
+                                                                start: 535,
+                                                                end: 536,
+                                                            },
+                                                        },
+                                                        span: Span {
+                                                            start: 530,
+                                                            end: 536,
+                                                        },
+                                                    },
+                                                    Binding {
+                                                        path: [
+                                                            Ident {
+                                                                name: "max",
+                                                                span: Span {
+                                                                    start: 545,
+                                                                    end: 548,
+                                                                },
+                                                            },
+                                                        ],
+                                                        value: Expr {
+                                                            kind: Int(
+                                                                5,
+                                                            ),
+                                                            span: Span {
+                                                                start: 550,
+                                                                end: 551,
+                                                            },
+                                                        },
+                                                        span: Span {
+                                                            start: 545,
+                                                            end: 551,
+                                                        },
+                                                    },
+                                                    TwoWay {
+                                                        path: [
+                                                            Ident {
+                                                                name: "value",
+                                                                span: Span {
+                                                                    start: 560,
+                                                                    end: 565,
+                                                                },
+                                                            },
+                                                        ],
+                                                        target: Expr {
+                                                            kind: Name(
+                                                                "speed",
+                                                            ),
+                                                            span: Span {
+                                                                start: 570,
+                                                                end: 575,
+                                                            },
+                                                        },
+                                                        span: Span {
+                                                            start: 560,
+                                                            end: 575,
+                                                        },
+                                                    },
+                                                ],
+                                                span: Span {
+                                                    start: 513,
+                                                    end: 583,
+                                                },
+                                            },
+                                        ),
+                                        Child(
+                                            Element {
+                                                kind: Ident {
+                                                    name: "Canvas",
+                                                    span: Span {
+                                                        start: 635,
+                                                        end: 641,
+                                                    },
+                                                },
+                                                members: [
+                                                    Binding {
+                                                        path: [
+                                                            Ident {
+                                                                name: "height",
+                                                                span: Span {
+                                                                    start: 743,
+                                                                    end: 749,
+                                                                },
+                                                            },
+                                                        ],
+                                                        value: Expr {
+                                                            kind: Int(
+                                                                120,
+                                                            ),
+                                                            span: Span {
+                                                                start: 751,
+                                                                end: 754,
+                                                            },
+                                                        },
+                                                        span: Span {
+                                                            start: 743,
+                                                            end: 754,
+                                                        },
+                                                    },
+                                                    Binding {
+                                                        path: [
+                                                            Ident {
+                                                                name: "color",
+                                                                span: Span {
+                                                                    start: 763,
+                                                                    end: 768,
+                                                                },
+                                                            },
+                                                        ],
+                                                        value: Expr {
+                                                            kind: Str(
+                                                                [
+                                                                    Text(
+                                                                        "#ffffff",
+                                                                    ),
+                                                                ],
+                                                            ),
+                                                            span: Span {
+                                                                start: 770,
+                                                                end: 779,
+                                                            },
+                                                        },
+                                                        span: Span {
+                                                            start: 763,
+                                                            end: 779,
+                                                        },
+                                                    },
+                                                    Handler {
+                                                        name: Ident {
+                                                            name: "onDraw",
+                                                            span: Span {
+                                                                start: 788,
+                                                                end: 794,
+                                                            },
+                                                        },
+                                                        params: [],
+                                                        body: [
+                                                            Expr(
+                                                                Expr {
+                                                                    kind: Call(
+                                                                        Expr {
+                                                                            kind: Name(
+                                                                                "stroke",
+                                                                            ),
+                                                                            span: Span {
+                                                                                start: 808,
+                                                                                end: 814,
+                                                                            },
+                                                                        },
+                                                                        [
+                                                                            Expr {
+                                                                                kind: Str(
+                                                                                    [
+                                                                                        Text(
+                                                                                            "#2563eb",
+                                                                                        ),
+                                                                                    ],
+                                                                                ),
+                                                                                span: Span {
+                                                                                    start: 815,
+                                                                                    end: 824,
+                                                                                },
+                                                                            },
+                                                                            Expr {
+                                                                                kind: Int(
+                                                                                    2,
+                                                                                ),
+                                                                                span: Span {
+                                                                                    start: 826,
+                                                                                    end: 827,
+                                                                                },
+                                                                            },
+                                                                        ],
+                                                                    ),
+                                                                    span: Span {
+                                                                        start: 808,
+                                                                        end: 828,
+                                                                    },
+                                                                },
+                                                            ),
+                                                            Expr(
+                                                                Expr {
+                                                                    kind: Call(
+                                                                        Expr {
+                                                                            kind: Name(
+                                                                                "line",
+                                                                            ),
+                                                                            span: Span {
+                                                                                start: 839,
+                                                                                end: 843,
+                                                                            },
+                                                                        },
+                                                                        [
+                                                                            Expr {
+                                                                                kind: Int(
+                                                                                    0,
+                                                                                ),
+                                                                                span: Span {
+                                                                                    start: 844,
+                                                                                    end: 845,
+                                                                                },
+                                                                            },
+                                                                            Expr {
+                                                                                kind: Member(
+                                                                                    Expr {
+                                                                                        kind: Name(
+                                                                                            "self",
+                                                                                        ),
+                                                                                        span: Span {
+                                                                                            start: 847,
+                                                                                            end: 851,
+                                                                                        },
+                                                                                    },
+                                                                                    Ident {
+                                                                                        name: "height",
+                                                                                        span: Span {
+                                                                                            start: 852,
+                                                                                            end: 858,
+                                                                                        },
+                                                                                    },
+                                                                                ),
+                                                                                span: Span {
+                                                                                    start: 847,
+                                                                                    end: 858,
+                                                                                },
+                                                                            },
+                                                                            Expr {
+                                                                                kind: Member(
+                                                                                    Expr {
+                                                                                        kind: Name(
+                                                                                            "self",
+                                                                                        ),
+                                                                                        span: Span {
+                                                                                            start: 860,
+                                                                                            end: 864,
+                                                                                        },
+                                                                                    },
+                                                                                    Ident {
+                                                                                        name: "width",
+                                                                                        span: Span {
+                                                                                            start: 865,
+                                                                                            end: 870,
+                                                                                        },
+                                                                                    },
+                                                                                ),
+                                                                                span: Span {
+                                                                                    start: 860,
+                                                                                    end: 870,
+                                                                                },
+                                                                            },
+                                                                            Expr {
+                                                                                kind: Binary(
+                                                                                    Mul,
+                                                                                    Expr {
+                                                                                        kind: Member(
+                                                                                            Expr {
+                                                                                                kind: Name(
+                                                                                                    "self",
+                                                                                                ),
+                                                                                                span: Span {
+                                                                                                    start: 872,
+                                                                                                    end: 876,
+                                                                                                },
+                                                                                            },
+                                                                                            Ident {
+                                                                                                name: "height",
+                                                                                                span: Span {
+                                                                                                    start: 877,
+                                                                                                    end: 883,
+                                                                                                },
+                                                                                            },
+                                                                                        ),
+                                                                                        span: Span {
+                                                                                            start: 872,
+                                                                                            end: 883,
+                                                                                        },
+                                                                                    },
+                                                                                    Expr {
+                                                                                        kind: Binary(
+                                                                                            Sub,
+                                                                                            Expr {
+                                                                                                kind: Int(
+                                                                                                    1,
+                                                                                                ),
+                                                                                                span: Span {
+                                                                                                    start: 887,
+                                                                                                    end: 888,
+                                                                                                },
+                                                                                            },
+                                                                                            Expr {
+                                                                                                kind: Binary(
+                                                                                                    Div,
+                                                                                                    Expr {
+                                                                                                        kind: Name(
+                                                                                                            "speed",
+                                                                                                        ),
+                                                                                                        span: Span {
+                                                                                                            start: 891,
+                                                                                                            end: 896,
+                                                                                                        },
+                                                                                                    },
+                                                                                                    Expr {
+                                                                                                        kind: Int(
+                                                                                                            5,
+                                                                                                        ),
+                                                                                                        span: Span {
+                                                                                                            start: 899,
+                                                                                                            end: 900,
+                                                                                                        },
+                                                                                                    },
+                                                                                                ),
+                                                                                                span: Span {
+                                                                                                    start: 891,
+                                                                                                    end: 900,
+                                                                                                },
+                                                                                            },
+                                                                                        ),
+                                                                                        span: Span {
+                                                                                            start: 886,
+                                                                                            end: 901,
+                                                                                        },
+                                                                                    },
+                                                                                ),
+                                                                                span: Span {
+                                                                                    start: 872,
+                                                                                    end: 901,
+                                                                                },
+                                                                            },
+                                                                        ],
+                                                                    ),
+                                                                    span: Span {
+                                                                        start: 839,
+                                                                        end: 902,
+                                                                    },
+                                                                },
+                                                            ),
+                                                            Expr(
+                                                                Expr {
+                                                                    kind: Call(
+                                                                        Expr {
+                                                                            kind: Name(
+                                                                                "fill",
+                                                                            ),
+                                                                            span: Span {
+                                                                                start: 913,
+                                                                                end: 917,
+                                                                            },
+                                                                        },
+                                                                        [
+                                                                            Expr {
+                                                                                kind: Str(
+                                                                                    [
+                                                                                        Text(
+                                                                                            "#f97316",
+                                                                                        ),
+                                                                                    ],
+                                                                                ),
+                                                                                span: Span {
+                                                                                    start: 918,
+                                                                                    end: 927,
+                                                                                },
+                                                                            },
+                                                                        ],
+                                                                    ),
+                                                                    span: Span {
+                                                                        start: 913,
+                                                                        end: 928,
+                                                                    },
+                                                                },
+                                                            ),
+                                                            Expr(
+                                                                Expr {
+                                                                    kind: Call(
+                                                                        Expr {
+                                                                            kind: Name(
+                                                                                "circle",
+                                                                            ),
+                                                                            span: Span {
+                                                                                start: 939,
+                                                                                end: 945,
+                                                                            },
+                                                                        },
+                                                                        [
+                                                                            Expr {
+                                                                                kind: Binary(
+                                                                                    Div,
+                                                                                    Expr {
+                                                                                        kind: Binary(
+                                                                                            Mul,
+                                                                                            Expr {
+                                                                                                kind: Member(
+                                                                                                    Expr {
+                                                                                                        kind: Name(
+                                                                                                            "self",
+                                                                                                        ),
+                                                                                                        span: Span {
+                                                                                                            start: 946,
+                                                                                                            end: 950,
+                                                                                                        },
+                                                                                                    },
+                                                                                                    Ident {
+                                                                                                        name: "width",
+                                                                                                        span: Span {
+                                                                                                            start: 951,
+                                                                                                            end: 956,
+                                                                                                        },
+                                                                                                    },
+                                                                                                ),
+                                                                                                span: Span {
+                                                                                                    start: 946,
+                                                                                                    end: 956,
+                                                                                                },
+                                                                                            },
+                                                                                            Expr {
+                                                                                                kind: Name(
+                                                                                                    "speed",
+                                                                                                ),
+                                                                                                span: Span {
+                                                                                                    start: 959,
+                                                                                                    end: 964,
+                                                                                                },
+                                                                                            },
+                                                                                        ),
+                                                                                        span: Span {
+                                                                                            start: 946,
+                                                                                            end: 964,
+                                                                                        },
+                                                                                    },
+                                                                                    Expr {
+                                                                                        kind: Int(
+                                                                                            5,
+                                                                                        ),
+                                                                                        span: Span {
+                                                                                            start: 967,
+                                                                                            end: 968,
+                                                                                        },
+                                                                                    },
+                                                                                ),
+                                                                                span: Span {
+                                                                                    start: 946,
+                                                                                    end: 968,
+                                                                                },
+                                                                            },
+                                                                            Expr {
+                                                                                kind: Binary(
+                                                                                    Mul,
+                                                                                    Expr {
+                                                                                        kind: Member(
+                                                                                            Expr {
+                                                                                                kind: Name(
+                                                                                                    "self",
+                                                                                                ),
+                                                                                                span: Span {
+                                                                                                    start: 970,
+                                                                                                    end: 974,
+                                                                                                },
+                                                                                            },
+                                                                                            Ident {
+                                                                                                name: "height",
+                                                                                                span: Span {
+                                                                                                    start: 975,
+                                                                                                    end: 981,
+                                                                                                },
+                                                                                            },
+                                                                                        ),
+                                                                                        span: Span {
+                                                                                            start: 970,
+                                                                                            end: 981,
+                                                                                        },
+                                                                                    },
+                                                                                    Expr {
+                                                                                        kind: Binary(
+                                                                                            Sub,
+                                                                                            Expr {
+                                                                                                kind: Int(
+                                                                                                    1,
+                                                                                                ),
+                                                                                                span: Span {
+                                                                                                    start: 985,
+                                                                                                    end: 986,
+                                                                                                },
+                                                                                            },
+                                                                                            Expr {
+                                                                                                kind: Binary(
+                                                                                                    Div,
+                                                                                                    Expr {
+                                                                                                        kind: Name(
+                                                                                                            "speed",
+                                                                                                        ),
+                                                                                                        span: Span {
+                                                                                                            start: 989,
+                                                                                                            end: 994,
+                                                                                                        },
+                                                                                                    },
+                                                                                                    Expr {
+                                                                                                        kind: Int(
+                                                                                                            5,
+                                                                                                        ),
+                                                                                                        span: Span {
+                                                                                                            start: 997,
+                                                                                                            end: 998,
+                                                                                                        },
+                                                                                                    },
+                                                                                                ),
+                                                                                                span: Span {
+                                                                                                    start: 989,
+                                                                                                    end: 998,
+                                                                                                },
+                                                                                            },
+                                                                                        ),
+                                                                                        span: Span {
+                                                                                            start: 984,
+                                                                                            end: 999,
+                                                                                        },
+                                                                                    },
+                                                                                ),
+                                                                                span: Span {
+                                                                                    start: 970,
+                                                                                    end: 999,
+                                                                                },
+                                                                            },
+                                                                            Expr {
+                                                                                kind: Int(
+                                                                                    6,
+                                                                                ),
+                                                                                span: Span {
+                                                                                    start: 1001,
+                                                                                    end: 1002,
+                                                                                },
+                                                                            },
+                                                                        ],
+                                                                    ),
+                                                                    span: Span {
+                                                                        start: 939,
+                                                                        end: 1003,
+                                                                    },
+                                                                },
+                                                            ),
+                                                        ],
+                                                        span: Span {
+                                                            start: 788,
+                                                            end: 1013,
+                                                        },
+                                                    },
+                                                ],
+                                                span: Span {
+                                                    start: 635,
+                                                    end: 1021,
+                                                },
+                                            },
+                                        ),
+                                    ],
+                                    span: Span {
+                                        start: 395,
+                                        end: 1027,
+                                    },
+                                },
+                            ),
+                        ],
+                        span: Span {
+                            start: 218,
+                            end: 1031,
+                        },
+                    },
+                ),
+            ],
+            span: Span {
+                start: 152,
+                end: 1033,
+            },
+        },
+    ),
+    previews: [],
+    preview_variants: [],
+    themes: [],
+    enums: [],
+    models: [],
+    stores: [],
+}

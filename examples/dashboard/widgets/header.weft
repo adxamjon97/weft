@@ -1,0 +1,21 @@
+component Header: Column {
+  property string title
+  property string subtitle
+
+  spacing: 2
+
+  Text {
+    text: title
+    font.size: 22
+    font.bold: true
+  }
+  Text {
+    text: subtitle
+    color: "#6b7280"
+  }
+}
+
+preview Header {
+  title: "Weft dashboard"
+  subtitle: "Header preview"
+}

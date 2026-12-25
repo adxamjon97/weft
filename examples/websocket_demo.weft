@@ -1,0 +1,70 @@
+// A WebSocket chat-style demo. Set `url` to connect; assign `send` to send a message; read
+// `connected` and `message`, and handle `onMessage` / `onOpen` / `onClose` / `onError`.
+// The native backend uses tungstenite; the web backend uses the browser WebSocket API.
+
+Window {
+  width: 380
+  height: 300
+  property string url: "wss://echo.websocket.org"
+  property string draft: "Salom, Weft!"
+  property string log: ""
+
+  WebSocket {
+    id: sock
+    url: url
+    onOpened: log = "• ulandi"
+    onMessage(text): log = "{log}\n← {text}"
+    onClosed: log = "{log}\n• uzildi"
+    onError(e): log = "{log}\n• xato: {e}"
+  }
+
+  Column {
+    padding: 16
+    spacing: 10
+
+    Row {
+      spacing: 8
+      align: center
+      Rectangle {
+        width: 10
+        height: 10
+        radius: 5
+        color: sock.connected ? "#16a34a" : "#9ca3af"
+      }
+      Text {
+        text: sock.connected ? "ulangan" : "ulanmagan"
+        color: "#374151"
+        font.bold: true
+      }
+    }
+
+    Row {
+      spacing: 8
+      TextInput {
+        text: draft
+        placeholder: "xabar…"
+        grow: 1
+      }
+      Button {
+        text: "Yuborish"
+        primary: true
+        onClicked: {
+          log = "{log}\n→ {draft}"
+          sock.send = draft
+        }
+      }
+    }
+
+    Rectangle {
+      grow: 1
+      color: "#f9fafb"
+      radius: 8
+      padding: 10
+      Text {
+        text: log
+        color: "#111827"
+        font.size: 13
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+// UI-тесты: weft test examples/tests
+import { Counter } from "../counter.weft"
+
+test "plus twice makes two" {
+  mount "../counter.weft"
+  click "+"
+  click "+"
+  expect count == 2
+  expect visible "Value: 2"
+}
+
+test "minus goes negative" {
+  mount "../counter.weft"
+  click "-"
+  expect count == -1
+  expect hidden "Value: 0"
+}
+
+test "set from outside" {
+  mount "../counter.weft"
+  set count = 41
+  click "+"
+  expect visible "Value: 42"
+  snapshot "counter-42"
+}

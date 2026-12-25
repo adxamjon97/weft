@@ -1,0 +1,251 @@
+# Translations of the Weft Kit doc comments for the docs site.
+# A block: the English text (as in the `///` comment), then uz: and ru:. Blank line between blocks.
+# Uzbek is written in the new Latin alphabet (Ö Ğ Ş Ç).
+
+en: Colored message box: info, success, warning or error.
+uz: Rangli xabar oynasi: ma'lumot, muvaffaqiyat, ogohlantiriş yoki xato.
+ru: Цветное сообщение: информация, успех, предупреждение или ошибка.
+
+en: "info", "success", "warning" or "error".
+uz: "info", "success", "warning" yoki "error".
+ru: "info", "success", "warning" или "error".
+
+en: Bold first line; empty hides it.
+uz: Qalin birinçi qator; böş bölsa körinmaydi.
+ru: Жирная первая строка; пустая — скрыта.
+
+en: The message.
+uz: Xabar matni.
+ru: Текст сообщения.
+
+en: Round avatar: a photo when `photo` is set, otherwise initials.
+uz: Dumaloq avatar: `photo` berilsa rasm, aks holda boş harflar.
+ru: Круглый аватар: фото, если задано `photo`, иначе инициалы.
+
+en: One or two letters, shown when there is no photo.
+uz: Bir yoki ikki harf, rasm bölmaganda körinadi.
+ru: Одна или две буквы, когда нет фото.
+
+en: Optional image path (PNG, JPEG, WebP). When set it replaces the initials.
+uz: Ixtiyoriy rasm yöli (PNG, JPEG, WebP). Berilsa, boş harflar örniga körinadi.
+ru: Необязательный путь к изображению (PNG, JPEG, WebP). Если задан, заменяет инициалы.
+
+en: Background color behind the initials.
+uz: Boş harflar ortidagi fon rangi.
+ru: Цвет фона за инициалами.
+
+en: One or two letters.
+uz: Bir yoki ikki harf.
+ru: Одна или две буквы.
+
+en: Diameter in pixels.
+uz: Diametri, pikselda.
+ru: Диаметр в пикселях.
+
+en: Background color.
+uz: Fon rangi.
+ru: Цвет фона.
+
+en: Small rounded label: status, count, tag.
+uz: Kiçik yumaloq belgi: holat, son, teg.
+ru: Маленькая скруглённая метка: статус, число, тег.
+
+en: Label text.
+uz: Belgi matni.
+ru: Текст метки.
+
+en: "primary", "neutral", "success", "warning" or "danger".
+uz: "primary", "neutral", "success", "warning" yoki "danger".
+ru: "primary", "neutral", "success", "warning" или "danger".
+
+en: Surface with a title, a description and your own content below.
+uz: Sarlavha, tavsif va ostida özingizning tarkibingiz bölgan panel.
+ru: Панель с заголовком, описанием и вашим содержимым ниже.
+
+en: Bold heading.
+uz: Qalin sarlavha.
+ru: Жирный заголовок.
+
+en: Grey text under the heading; empty hides it.
+uz: Sarlavha ostidagi kulrang matn; böş bölsa körinmaydi.
+ru: Серый текст под заголовком; пустой — скрыт.
+
+en: Placeholder for an empty list or page, with an action button.
+uz: Böş röyxat yoki sahifa uçun örinbosar, amal tugmasi bilan.
+ru: Заглушка для пустого списка или страницы, с кнопкой действия.
+
+en: Built-in icon name.
+uz: Içki ikonka nomi.
+ru: Имя встроенной иконки.
+
+en: Bold line.
+uz: Qalin qator.
+ru: Жирная строка.
+
+en: Explanation under the title.
+uz: Sarlavha ostidagi izoh.
+ru: Пояснение под заголовком.
+
+en: Button caption; empty hides the button.
+uz: Tugma yozuvi; böş bölsa tugma körinmaydi.
+ru: Надпись кнопки; пустая — кнопки нет.
+
+en: Sent when the button is pressed.
+uz: Tugma bosilganda yuboriladi.
+ru: Отправляется при нажатии кнопки.
+
+en: Icon in a tinted square, a title and a short description.
+uz: Rangli kvadratdagi ikonka, sarlavha va qisqa tavsif.
+ru: Иконка в цветном квадрате, заголовок и короткое описание.
+
+en: Built-in icon name (see the Icon element).
+uz: Içki ikonka nomi (Icon elementiga qarang).
+ru: Имя встроенной иконки (см. элемент Icon).
+
+en: Bold title.
+uz: Qalin sarlavha.
+ru: Жирный заголовок.
+
+en: One or two sentences.
+uz: Bir-ikki gap.
+ru: Одно-два предложения.
+
+en: Text field with a label above and a hint or an error below.
+uz: Ustida yorliği, ostida izoh yoki xato bölgan matn maydoni.
+ru: Поле ввода с подписью сверху и подсказкой или ошибкой снизу.
+
+en: Label above the input.
+uz: Maydon ustidagi yorliq.
+ru: Подпись над полем.
+
+en: Grey text inside the empty input.
+uz: Böş maydon içidagi kulrang matn.
+ru: Серый текст в пустом поле.
+
+en: The text; bind it with `value <=> email`.
+uz: Matn; uni `value <=> email` bilan boğlang.
+ru: Текст; свяжите его через `value <=> email`.
+
+en: Small grey text under the input.
+uz: Maydon ostidagi kiçik kulrang matn.
+ru: Мелкий серый текст под полем.
+
+en: Error under the input (red); empty means no error.
+uz: Maydon ostidagi xato (qizil); böş bölsa xato yöq.
+ru: Ошибка под полем (красная); пустая — ошибки нет.
+
+en: Titled section of a form; put fields inside.
+uz: Formaning sarlavhali bölimi; içiga maydonlarni qöying.
+ru: Раздел формы с заголовком; поля кладутся внутрь.
+
+en: Section heading.
+uz: Bölim sarlavhasi.
+ru: Заголовок раздела.
+
+en: Row with an icon, a title, a subtitle and an arrow; sends `clicked`.
+uz: Ikonka, sarlavha, qöşimça qator va strelkali qator; `clicked` yuboradi.
+ru: Строка с иконкой, заголовком, подзаголовком и стрелкой; отправляет `clicked`.
+
+en: Built-in icon name; empty hides it.
+uz: Içki ikonka nomi; böş bölsa körinmaydi.
+ru: Имя встроенной иконки; пустое — скрыта.
+
+en: Main line.
+uz: Asosiy qator.
+ru: Основная строка.
+
+en: Grey second line; empty hides it.
+uz: Kulrang ikkinçi qator; böş bölsa körinmaydi.
+ru: Серая вторая строка; пустая — скрыта.
+
+en: Sign-in form: email, password, a remember-me switch and a button.
+uz: Kiriş formasi: email, parol, "eslab qoliş" tugmaçasi va tugma.
+ru: Форма входа: почта, пароль, переключатель «запомнить» и кнопка.
+
+en: Heading.
+uz: Sarlavha.
+ru: Заголовок.
+
+en: The email the user typed.
+uz: Foydalanuvçi kiritgan email.
+ru: Почта, которую ввёл пользователь.
+
+en: The password the user typed.
+uz: Foydalanuvçi kiritgan parol.
+ru: Пароль, который ввёл пользователь.
+
+en: Error under the button; empty hides it.
+uz: Tugma ostidagi xato; böş bölsa körinmaydi.
+ru: Ошибка под кнопкой; пустая — скрыта.
+
+en: Sent with email and password when the button is pressed.
+uz: Tugma bosilganda email va parol bilan yuboriladi.
+ru: Отправляется с почтой и паролем при нажатии кнопки.
+
+en: Card with a picture on top, a title and a subtitle.
+uz: Ustida rasmi, sarlavhasi va qöşimça qatori bor kartoçka.
+ru: Карточка с картинкой сверху, заголовком и подзаголовком.
+
+en: Picture file (PNG, JPEG, WebP, SVG); empty shows a placeholder.
+uz: Rasm fayli (PNG, JPEG, WebP, SVG); böş bölsa örinbosar körinadi.
+ru: Файл картинки (PNG, JPEG, WebP, SVG); пустой — заглушка.
+
+en: Bold title under the picture.
+uz: Rasm ostidagi qalin sarlavha.
+ru: Жирный заголовок под картинкой.
+
+en: Grey line under the title.
+uz: Sarlavha ostidagi kulrang qator.
+ru: Серая строка под заголовком.
+
+en: Input with a search icon and a button; Enter or the button sends `search`.
+uz: Qidiruv ikonkasi va tugmasi bor maydon; Enter yoki tugma `search` yuboradi.
+ru: Поле с иконкой поиска и кнопкой; Enter или кнопка отправляют `search`.
+
+en: The query text.
+uz: Qidiruv matni.
+ru: Текст запроса.
+
+en: Button caption.
+uz: Tugma yozuvi.
+ru: Надпись кнопки.
+
+en: Sent with the query on Enter or button click.
+uz: Enter yoki tugma bosilganda qidiruv matni bilan yuboriladi.
+ru: Отправляется с запросом по Enter или нажатию кнопки.
+
+en: Setting with a title, a description and a switch on the right.
+uz: Sarlavha, tavsif va öngda tugmaçasi bor sozlama.
+ru: Настройка с заголовком, описанием и переключателем справа.
+
+en: Setting name.
+uz: Sozlama nomi.
+ru: Название настройки.
+
+en: Grey explanation; empty hides it.
+uz: Kulrang izoh; böş bölsa körinmaydi.
+ru: Серое пояснение; пустое — скрыто.
+
+en: On or off; bind it with `checked <=> notifications`.
+uz: Yoqilgan yoki öçirilgan; uni `checked <=> notifications` bilan boğlang.
+ru: Включено или нет; свяжите через `checked <=> notifications`.
+
+en: A number with a label and a change compared to before.
+uz: Yorliqli son va oldingiga nisbatan özgariş.
+ru: Число с подписью и изменением по сравнению с прошлым.
+
+en: What is measured.
+uz: Nima ölçanadi.
+ru: Что измеряется.
+
+en: The number, as text.
+uz: Son, matn körinişida.
+ru: Число, как текст.
+
+en: Change, e.g. "+12%"; empty hides it.
+uz: Özgariş, masalan "+12%"; böş bölsa körinmaydi.
+ru: Изменение, например "+12%"; пустое — скрыто.
+
+en: Green when true, red when false.
+uz: true bölsa yaşil, false bölsa qizil.
+ru: Зелёный при true, красный при false.

@@ -1,0 +1,55 @@
+// A tip calculator: the app built in the "Step by step" guide.
+theme Brand: weft {
+  primary: "#0f766e"
+  radius: 10
+}
+
+Window {
+  title: "Tips"
+  width: 420
+  height: 320
+  padding: 20
+  theme: "Brand"
+
+  property real bill: 40
+  property real percent: 10
+  property int people: 2
+
+  Column {
+    spacing: 14
+
+    AmountRow {
+      label: "Bill"
+      max: 500
+      value <=> bill
+    }
+    AmountRow {
+      label: "Tip, %"
+      max: 30
+      value <=> percent
+    }
+    Row {
+      spacing: 8
+      align: center
+
+      Text {
+        text: "People: {people}"
+        grow: 1
+      }
+      Button {
+        text: "−"
+        onClicked: people = people > 1 ? people - 1 : 1
+      }
+      Button {
+        text: "+"
+        primary: true
+        onClicked: people += 1
+      }
+    }
+    StatCard {
+      label: "Each pays"
+      value: "{round(bill * (1 + percent / 100) / people)}"
+      change: percent >= 15 ? "generous" : ""
+    }
+  }
+}

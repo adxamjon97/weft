@@ -1,0 +1,41 @@
+Window {
+  width: 360
+  height: 200
+  background: #0f172a
+  Column {
+    padding: 18
+    spacing: 12
+    Text {
+      text: "Yumaloq rasm (Image radius)"
+      color: white
+      font.size: 16
+      font.bold: true
+    }
+    Row {
+      spacing: 16
+      Image {
+        source: "examples/assets/sample.png"
+        width: 90
+        height: 90
+        fit: "cover"
+        radius: 45
+      }
+      Image {
+        source: "examples/assets/sample.png"
+        width: 90
+        height: 90
+        fit: "cover"
+        radius: 14
+      }
+      Image {
+        source: "examples/assets/sample.png"
+        width: 90
+        height: 90
+        fit: "cover"
+        radius: 14
+        radius.topLeft: 0
+        radius.bottomRight: 0
+      }
+    }
+  }
+}

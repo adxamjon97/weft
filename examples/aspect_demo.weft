@@ -1,0 +1,52 @@
+Window {
+  width: 360
+  height: 260
+  background: #0f172a
+  Column {
+    padding: 18
+    spacing: 12
+    Text {
+      text: "aspectRatio"
+      color: white
+      font.size: 18
+      font.bold: true
+    }
+    Row {
+      spacing: 12
+      align: start
+      Rectangle {
+        width: 90
+        aspectRatio: 1.0
+        color: #3b82f6
+        radius: 8
+        Text {
+          text: "1:1"
+          color: white
+          textAlign: "center"
+        }
+      }
+      Rectangle {
+        width: 90
+        aspectRatio: 1.777
+        color: #22c55e
+        radius: 8
+        Text {
+          text: "16:9"
+          color: white
+          textAlign: "center"
+        }
+      }
+      Rectangle {
+        height: 90
+        aspectRatio: 0.66
+        color: #f59e0b
+        radius: 8
+        Text {
+          text: "2:3"
+          color: white
+          textAlign: "center"
+        }
+      }
+    }
+  }
+}

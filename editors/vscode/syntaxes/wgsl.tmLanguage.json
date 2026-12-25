@@ -1,0 +1,58 @@
+{
+  "name": "WGSL",
+  "scopeName": "source.wgsl",
+  "patterns": [
+    {
+      "name": "comment.line.double-slash.wgsl",
+      "match": "//.*$"
+    },
+    {
+      "name": "comment.block.wgsl",
+      "begin": "/\\*",
+      "end": "\\*/"
+    },
+    {
+      "name": "meta.attribute.wgsl",
+      "match": "@\\w+"
+    },
+    {
+      "match": "\\b(fn)\\s+(\\w+)",
+      "captures": {
+        "1": {
+          "name": "storage.type.wgsl"
+        },
+        "2": {
+          "name": "entity.name.function.wgsl"
+        }
+      }
+    },
+    {
+      "name": "keyword.control.wgsl",
+      "match": "\\b(if|else|for|loop|while|break|continue|return|switch|case|default|discard)\\b"
+    },
+    {
+      "name": "storage.type.wgsl",
+      "match": "\\b(fn|let|var|const|struct|alias|override)\\b"
+    },
+    {
+      "name": "support.type.wgsl",
+      "match": "\\b(f32|f16|i32|u32|bool|vec[234](<\\w+>)?|mat[234]x[234](<\\w+>)?|vec[234][fiuh]|array|sampler|texture_\\w+|ShadeIn)\\b"
+    },
+    {
+      "name": "support.function.wgsl",
+      "match": "\\b(sin|cos|tan|atan2|abs|min|max|clamp|mix|smoothstep|step|length|distance|dot|cross|normalize|fract|floor|ceil|pow|exp|log|sqrt|select|textureSample)\\b(?=\\s*\\()"
+    },
+    {
+      "name": "constant.numeric.wgsl",
+      "match": "\\b\\d+(\\.\\d*)?([eE][-+]?\\d+)?[fuih]?\\b"
+    },
+    {
+      "name": "constant.language.wgsl",
+      "match": "\\b(true|false)\\b"
+    },
+    {
+      "name": "keyword.operator.wgsl",
+      "match": "->|[-+*/%<>=!&|^]"
+    }
+  ]
+}

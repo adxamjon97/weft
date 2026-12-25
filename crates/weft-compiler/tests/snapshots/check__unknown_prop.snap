@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"Text { txt: \\\"a\\\" }\")"
+---
+error: `Text` has no property `txt` (did you mean `text`?)
+  --> t.weft:1:8
+  |
+1 | Text { txt: "a" }
+  |        ^^^

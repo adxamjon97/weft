@@ -1,0 +1,18 @@
+// CodeEditor: line numbers, breakpoints, marks. Colours come from Rust (weft::code::set_highlighter).
+Window {
+  title: "CodeEditor"
+  width: 640
+  height: 360
+  property string said: ""
+  onShortcut(key): said = key
+
+  CodeEditor {
+    id: code
+    grow: 1
+    text: "Процедура Тест()\n\tА = 1;\n\tСообщить(А);\nКонецПроцедуры\n"
+    breakpoints: ["3"]
+    currentLine: 3
+    marks: ["2:2:3:warning"]
+    onGutterClicked(line): said = "line " + line
+  }
+}

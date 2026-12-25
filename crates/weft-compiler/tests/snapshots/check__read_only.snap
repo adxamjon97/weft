@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"Button { onClicked: hovered = true }\")"
+---
+error: `hovered` is read-only
+  --> t.weft:1:21
+  |
+1 | Button { onClicked: hovered = true }
+  |                     ^^^^^^^

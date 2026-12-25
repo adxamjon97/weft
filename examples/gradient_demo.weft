@@ -1,0 +1,56 @@
+// Linear gradient fills: gradient.from / gradient.to / gradient.angle (degrees).
+Window {
+  width: 440
+  height: 300
+  background: "#0f1115"
+
+  Column {
+    padding: 20
+    spacing: 16
+
+    Rectangle {
+      width: 400
+      height: 70
+      radius: 14
+      gradient.from: "#ff6ec4"
+      gradient.to: "#7873f5"
+      gradient.angle: 0
+      Text {
+        text: "0° — gorizontal"
+        color: "#ffffff"
+        font.size: 18
+        padding: 22
+      }
+    }
+
+    Rectangle {
+      width: 400
+      height: 70
+      radius: 14
+      gradient.from: "#43e97b"
+      gradient.to: "#38f9d7"
+      gradient.angle: 90
+      Text {
+        text: "90° — vertikal"
+        color: "#0f1115"
+        font.size: 18
+        padding: 22
+      }
+    }
+
+    Rectangle {
+      width: 400
+      height: 70
+      radius: 14
+      gradient.from: "#fa709a"
+      gradient.to: "#fee140"
+      gradient.angle: 45
+      Text {
+        text: "45° — diagonal"
+        color: "#0f1115"
+        font.size: 18
+        padding: 22
+      }
+    }
+  }
+}

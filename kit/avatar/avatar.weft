@@ -1,0 +1,40 @@
+/// Round avatar: a photo when `photo` is set, otherwise initials.
+component Avatar: Rectangle {
+  /// One or two letters, shown when there is no photo.
+  property string initials: "AB"
+  /// Optional image path (PNG, JPEG, WebP). When set it replaces the initials.
+  property string photo: ""
+  /// Diameter in pixels.
+  property real size: 40
+  /// Background color behind the initials.
+  property color tint: theme.primary
+
+  width: size
+  height: size
+  radius: size / 2
+  color: tint
+  align: center
+  clip: true
+
+  if photo != "" {
+    Image {
+      source: photo
+      width: size
+      height: size
+      fit: "cover"
+      radius: size / 2
+    }
+  } else {
+    Text {
+      text: initials
+      color: "#ffffff"
+      font.bold: true
+      font.size: size * 0.38
+    }
+  }
+}
+
+preview Avatar {
+  initials: "SK"
+  size: 48
+}

@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"Column { align: middle }\")"
+---
+error: expected one of: start, center, end, stretch
+  --> t.weft:1:17
+  |
+1 | Column { align: middle }
+  |                 ^^^^^^

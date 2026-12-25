@@ -1,0 +1,9 @@
+---
+source: crates/weft-syntax/tests/parse.rs
+expression: "err(\"Rectangle { width: { 1 } }\")"
+---
+error: expected a field name, found number `1`
+  --> test.weft:1:22
+  |
+1 | Rectangle { width: { 1 } }
+  |                      ^

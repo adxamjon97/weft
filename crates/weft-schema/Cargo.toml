@@ -1,0 +1,15 @@
+[package]
+name = "weft-ui-schema"
+description = "Built-in element types of the Weft UI language (shared by compiler and runtime)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+include.workspace = true
+
+[lib]
+name = "weft_schema"

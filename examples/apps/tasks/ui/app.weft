@@ -1,0 +1,49 @@
+Window {
+  title: "Vazifalar"
+  width: 360
+  height: 420
+  padding: 16
+  spacing: 12
+
+  property list<string> tasks
+  property string draft
+  signal add(string text)
+  signal remove(int index)
+
+  Text {
+    text: "Vazifalar: {tasks.length}"
+    font.size: 20
+  }
+  Row {
+    spacing: 8
+    TextInput {
+      grow: 1
+      placeholder: "Yangi vazifa"
+      text <=> draft
+    }
+    Button {
+      text: "Qo'shish"
+      primary: true
+      enabled: draft != ""
+      onClicked: add(draft)
+    }
+  }
+  if tasks.length == 0: Text {
+    text: "Hozircha bo'sh"
+  }
+  ListView {
+    grow: 1
+    rowHeight: 40
+    for task, i in tasks: Row {
+      align: center
+      Text {
+        text: task
+        grow: 1
+      }
+      Button {
+        text: "O'chirish"
+        onClicked: remove(i)
+      }
+    }
+  }
+}

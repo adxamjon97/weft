@@ -1,0 +1,66 @@
+component Avatar: Rectangle {
+  property string initials: "AB"
+  property string photo: ""
+  property real size: 40
+  property color tint: #6366f1
+  width: size
+  height: size
+  radius: size / 2
+  color: tint
+  align: center
+  clip: true
+  if photo != "" {
+    Image {
+      source: photo
+      width: size
+      height: size
+      fit: "cover"
+      radius: size / 2
+    }
+  } else {
+    Text {
+      text: initials
+      color: white
+      font.bold: true
+      font.size: size * 0.38
+    }
+  }
+}
+
+Window {
+  width: 340
+  height: 160
+  background: #0f172a
+  Column {
+    padding: 20
+    spacing: 16
+    Text {
+      text: "Avatar — foto yoki bosh harflar"
+      color: white
+      font.size: 16
+      font.bold: true
+    }
+    Row {
+      spacing: 14
+      align: center
+      Avatar {
+        initials: "SK"
+        size: 56
+        tint: #3b82f6
+      }
+      Avatar {
+        initials: "AB"
+        size: 56
+        tint: #22c55e
+      }
+      Avatar {
+        photo: "examples/assets/sample.png"
+        size: 56
+      }
+      Avatar {
+        photo: "examples/assets/sample.png"
+        size: 40
+      }
+    }
+  }
+}

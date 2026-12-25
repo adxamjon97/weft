@@ -1,0 +1,40 @@
+model Task {
+  string title
+  bool done
+}
+
+Window {
+  width: 320
+  height: 260
+  property bool onlyDone: false
+  property list<Task> tasks: [
+  {
+    title: "Wake up", done: true
+  }
+  ,
+  {
+    title: "Write Weft", done: false
+  }
+  ,
+  {
+    title: "Ship it", done: false
+  }
+  ,
+  {
+    title: "Rest", done: true
+  }
+  ]
+
+  Column {
+    padding: 16
+    spacing: 8
+    Button {
+      text: onlyDone ? "Show all" : "Show done only"
+      onClicked: onlyDone = !onlyDone
+    }
+    for t in tasks if onlyDone ? t.done : true: Text {
+      text: t.done ? "✓ {t.title}" : "• {t.title}"
+      color: t.done ? "#16a34a" : "#111827"
+    }
+  }
+}

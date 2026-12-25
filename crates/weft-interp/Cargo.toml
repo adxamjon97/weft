@@ -1,0 +1,29 @@
+[package]
+name = "weft-ui-interp"
+description = "Runs Weft IR directly (development mode, live preview, hot reload)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+include.workspace = true
+
+[lib]
+name = "weft_interp"
+
+[features]
+# For the tests: `Shader`, `Viewport3D` and the whole UI drawn by the GPU.
+gpu = ["weft-runtime/gpu"]
+
+[dependencies]
+weft-compiler.workspace = true
+weft-schema.workspace = true
+weft-runtime.workspace = true
+
+[dev-dependencies]
+weft-runtime = { workspace = true, features = ["svg"] }
+insta = "1"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "png-format"] }

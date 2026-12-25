@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"component A: Rectangle { A {} }\\nA {}\")"
+---
+error: component `A` contains itself
+  --> t.weft:1:26
+  |
+1 | component A: Rectangle { A {} }
+  |                          ^

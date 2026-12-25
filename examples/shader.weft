@@ -1,0 +1,44 @@
+// Шейдер WGSL внутри обычной раскладки; ползунок меняет скорость через p1.
+// Run: weft run examples/shader.weft
+Window {
+  title: "Shader"
+  width: 720
+  height: 420
+  padding: 16
+  spacing: 12
+
+  property real speed: 1.0
+
+  Text {
+    text: "WGSL shader inside the UI, speed {round(speed * 10) / 10}"
+    font.size: 18
+    font.bold: true
+  }
+  Shader {
+    grow: 1
+    p1: speed                  // p1..p4 reach the shader as in.params
+    source: """
+            fn shade(in: ShadeIn) -> vec4<f32> {
+                let p = (in.uv - 0.5) * vec2<f32>(in.size.x / in.size.y, 1.0);
+                let t = in.time * in.params.x;
+                let r = length(p);
+                let wave = 0.5 + 0.5 * sin(18.0 * r - t * 3.0 + atan2(p.y, p.x) * 3.0);
+                let c = mix(vec3<f32>(0.08, 0.10, 0.25), vec3<f32>(0.15, 0.45, 0.95), wave);
+                return vec4<f32>(c * (1.2 - r), 1.0);
+            }
+        """
+  }
+  Row {
+    spacing: 12
+    align: center
+    Text {
+      text: "Speed"
+    }
+    Slider {
+      grow: 1
+      min: 0
+      max: 4
+      value <=> speed
+    }
+  }
+}

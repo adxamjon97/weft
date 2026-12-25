@@ -1,0 +1,35 @@
+Window {
+  width: 320
+  height: 200
+  property map<int> scores: {
+    ann: 10, bob: 7, cal: 4
+  }
+  property string who: "ann"
+  property int current: scores[who]
+  Column {
+    padding: 14
+    spacing: 8
+    Text {
+      text: "scores: {scores.length} entries"
+    }
+    Text {
+      text: "{who}: {current}"
+      color: "#2563eb"
+    }
+    Row {
+      spacing: 6
+      Button {
+        text: "ann"
+        onClicked: who = "ann"
+      }
+      Button {
+        text: "bob"
+        onClicked: who = "bob"
+      }
+      Button {
+        text: "cal"
+        onClicked: who = "cal"
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+model Task {
+  int id
+  string title
+  bool done
+}
+
+Window {
+  title: "Vazifalar"
+  width: 400
+  height: 460
+  padding: 16
+  spacing: 12
+
+  property list<Task> tasks
+  property string draft
+  property string error
+  property int left
+  signal add(string title)
+  signal setDone(int id, bool done)
+  signal remove(int id)
+
+  Text {
+    text: "Qoldi: {left} / {tasks.length}"
+    font.size: 20
+  }
+  Row {
+    spacing: 8
+    TextInput {
+      grow: 1
+      placeholder: "Yangi vazifa"
+      text <=> draft
+    }
+    Button {
+      text: "Qo'shish"
+      primary: true
+      enabled: draft != ""
+      onClicked: add(draft)
+    }
+  }
+  if error != "": Text {
+    text: error
+    color: "#dc2626"
+  }
+  ListView {
+    grow: 1
+    rowHeight: 40
+    for task in tasks: Row {
+      align: center
+      Checkbox {
+        grow: 1
+        text: task.title
+        checked: task.done
+        onToggled(checked): setDone(task.id, checked)
+      }
+      Button {
+        text: "O'chirish"
+        onClicked: remove(task.id)
+      }
+    }
+  }
+}

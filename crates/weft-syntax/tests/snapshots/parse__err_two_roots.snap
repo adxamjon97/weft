@@ -1,0 +1,9 @@
+---
+source: crates/weft-syntax/tests/parse.rs
+expression: "err(\"Window {}\\nWindow {}\")"
+---
+error: a file has one root element; wrap them in a Column/Row or declare a `component`
+  --> test.weft:2:1
+  |
+2 | Window {}
+  | ^^^^^^^^^

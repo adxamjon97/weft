@@ -1,0 +1,50 @@
+// Multi-stop gradients: gradient.stops is a list of colors, spaced evenly.
+Window {
+  width: 420
+  height: 300
+  background: "#0f1115"
+  Column {
+    padding: 20
+    spacing: 16
+
+    Rectangle {
+      width: 380
+      height: 64
+      radius: 14
+      gradient.stops: ["#ff6ec4", "#7873f5", "#43e97b"]
+      gradient.angle: 0
+      Text {
+        text: "3 rang — pushti · siyoh · yashil"
+        color: "#ffffff"
+        font.size: 16
+        padding: 20
+      }
+    }
+    Rectangle {
+      width: 380
+      height: 64
+      radius: 14
+      gradient.stops: ["#f00", "#ff0", "#0f0", "#0ff", "#00f"]
+      gradient.angle: 0
+      Text {
+        text: "5 rang — kamalak"
+        color: "#111111"
+        font.size: 16
+        padding: 20
+      }
+    }
+    Rectangle {
+      width: 380
+      height: 64
+      radius: 14
+      gradient.stops: ["#2b5876", "#4e4376", "#ff6ec4"]
+      gradient.angle: 90
+      Text {
+        text: "90° vertikal, 3 rang"
+        color: "#ffffff"
+        font.size: 16
+        padding: 20
+      }
+    }
+  }
+}

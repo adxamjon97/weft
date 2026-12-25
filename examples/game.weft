@@ -1,0 +1,41 @@
+// Игровое поле: свой 3D через Viewport3D (рисует Rust-код) и мини-карта на Canvas. Нужна фича `gpu`.
+Window {
+  width: 960
+  height: 600
+  property real speed: 1.0
+
+  Row {
+    grow: 1
+    Viewport3D {
+      // рисует Rust-код через wgpu каждый кадр
+      id: scene
+      grow: 1
+      renderer: "game::Scene"
+    }
+    Column {
+      width: 220
+      padding: 12
+      spacing: 8
+      Text {
+        text: "Speed {speed}"
+      }
+      Slider {
+        min: 0
+        max: 5
+        value <=> speed
+      }
+      // двусторонняя связь
+      Canvas {
+        // 2D-рисование командами (линии, пути, графики)
+        height: 120
+        color: "#ffffff"
+        onDraw: {
+          stroke("#2563eb", 2)
+          line(0, self.height, self.width, self.height * (1 - speed / 5))
+          fill("#f97316")
+          circle(self.width * speed / 5, self.height * (1 - speed / 5), 6)
+        }
+      }
+    }
+  }
+}

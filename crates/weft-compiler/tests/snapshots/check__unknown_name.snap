@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"Window { property int count\\n Text { text: \\\"{cout}\\\" } }\")"
+---
+error: unknown name `cout` (did you mean `count`?)
+  --> t.weft:2:17
+  |
+2 |  Text { text: "{cout}" } }
+  |                 ^^^^

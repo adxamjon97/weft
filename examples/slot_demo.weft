@@ -1,0 +1,65 @@
+// Slot {} marks where a component's instance children render:
+// here between a header and a footer. It may also be inside other elements of the component.
+component Card: Column {
+  padding: 0
+  spacing: 0
+  property string title: "Card"
+
+  Rectangle {
+    height: 42
+    gradient.from: "#7873f5"
+    gradient.to: "#4e4376"
+    gradient.angle: 0
+    Text {
+      text: title
+      color: "#ffffff"
+      font.size: 16
+      padding: 13
+    }
+  }
+
+  Slot {}
+
+  Rectangle {
+    height: 30
+    color: "#eef1f6"
+    Text {
+      text: "— footer —"
+      color: "#8a93a6"
+      font.size: 12
+      padding: 9
+    }
+  }
+}
+
+Window {
+  width: 360
+  height: 300
+  background: "#20242c"
+
+  Column {
+    padding: 18
+
+    Card {
+      title: "Birinchi"
+      Rectangle {
+        height: 70
+        color: "#ffffff"
+        Column {
+          padding: 14
+          spacing: 6
+          Text {
+            text: "Child content A"
+            color: "#1b2a4a"
+            font.size: 15
+          }
+          Text {
+            text: "Child content B"
+            color: "#1b2a4a"
+            font.size: 15
+          }
+        }
+      }
+    }
+  }
+}
