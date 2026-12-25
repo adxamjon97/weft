@@ -58,4 +58,4 @@ rfd = { version = "0.18", optional = true, default-features = false, features = 
 # The Wayland clipboard belongs to the window, so arboard, which has none, cannot reach it in every
 # desktop (GNOME). 0.7.2 shares its Wayland code with winit 0.30.
 [target.'cfg(all(unix, not(any(target_vendor = "apple", target_os = "android", target_os = "emscripten"))))'.dependencies]
-smithay-clipboard = { version = "=0.7.2", optional = true }
+smithay-clipboard = { version = "=0.7.3", optional = true }
