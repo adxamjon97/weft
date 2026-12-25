@@ -47,7 +47,7 @@ pollster = { version = "0.4", optional = true }
 resvg = { version = "0.51", optional = true, default-features = false, features = [] }
 zune-jpeg = { version = "0.5", optional = true }
 image-webp = { version = "0.2", optional = true }
-ureq = { version = "2", optional = true }
+ureq = { version = "3", optional = true }
 tungstenite = { version = "0.24", optional = true, default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
 
 # Phones have no crate for these.
