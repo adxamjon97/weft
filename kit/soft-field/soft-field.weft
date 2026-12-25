@@ -1,0 +1,53 @@
+/// Sunken text field with a label above and a hint below.
+component SoftField: Column {
+  /// Label above the input.
+  property string label: "Label"
+  /// Grey text inside the empty input.
+  property string placeholder
+  /// The text; bind it with `value <=> email`.
+  property string value
+  /// Small grey text under the input.
+  property string hint
+
+  spacing: 6
+
+  Text {
+    text: label
+    font.bold: true
+    font.size: 13
+  }
+  Rectangle {
+    radius: theme.radius
+    color: theme.background
+    border.width: 1
+    border.color: theme.border
+    shadow.inset: true
+    shadow.color: theme.shadowDark
+    shadow.blur: 8
+    shadow.x: 3
+    shadow.y: 3
+    shadow2.color: theme.shadowLight
+    shadow2.blur: 7
+    shadow2.x: -3
+    shadow2.y: -3
+
+    TextInput {
+      height: 40
+      flat: true
+      text <=> value
+      placeholder: placeholder
+    }
+  }
+  if hint != "": Text {
+    text: hint
+    color: theme.muted
+    font.size: 12
+  }
+}
+
+preview SoftField {
+  width: 280
+  label: "Search"
+  placeholder: "Ring 585"
+  hint: "Name or barcode"
+}

@@ -39,6 +39,9 @@ pub struct Theme {
     pub check_radius: f32,
     /// Whether secondary buttons have an outline.
     pub outlined: bool,
+    /// The two shadows of a soft relief in the color of the background; 0: made from it.
+    pub shadow_light: u32,
+    pub shadow_dark: u32,
 }
 
 fn light(name: &str, primary: u32, hover: u32, pressed: u32) -> Theme {
@@ -60,6 +63,8 @@ fn light(name: &str, primary: u32, hover: u32, pressed: u32) -> Theme {
         radius: 6.0,
         check_radius: 4.0,
         outlined: true,
+        shadow_light: 0,
+        shadow_dark: 0,
     }
 }
 
@@ -210,6 +215,8 @@ pub fn register(name: &str, base: &str, tokens: &[(&str, TokenValue)]) {
             ("surfaceHover", TokenValue::Color(c)) => t.surface_hover = *c,
             ("surfacePressed", TokenValue::Color(c)) => t.surface_pressed = *c,
             ("border", TokenValue::Color(c)) => t.border = *c,
+            ("shadowLight", TokenValue::Color(c)) => t.shadow_light = *c,
+            ("shadowDark", TokenValue::Color(c)) => t.shadow_dark = *c,
             ("radius", TokenValue::Real(r)) => t.radius = *r,
             ("checkRadius", TokenValue::Real(r)) => t.check_radius = *r,
             _ => {}
@@ -252,6 +259,20 @@ pub fn mix(a: u32, b: u32, t: f32) -> u32 {
     m(24) | m(16) | m(8) | (a & 0xff)
 }
 
+/// The light and the dark side of a relief on the background of `t`.
+fn relief(t: &Theme) -> (u32, u32) {
+    // By the background itself: a theme of one's own may turn a light one dark.
+    let c = t.background;
+    let dark = ((c >> 24) & 0xff) * 3 + ((c >> 16) & 0xff) * 6 + ((c >> 8) & 0xff) < 1280;
+    let made = if dark {
+        (mix(c, 0xffffffff, 0.08), mix(c, 0x000000ff, 0.5))
+    } else {
+        (mix(c, 0xffffffff, 0.8), mix(c, t.text, 0.22))
+    };
+    let or = |own: u32, made: u32| if own == 0 { made } else { own };
+    (or(t.shadow_light, made.0), or(t.shadow_dark, made.1))
+}
+
 /// Value of token `name` in theme `t`.
 pub fn token(t: &Theme, name: &str) -> Option<TokenValue> {
     use TokenValue::{Color as C, Real as R};
@@ -269,6 +290,8 @@ pub fn token(t: &Theme, name: &str) -> Option<TokenValue> {
         "border" => C(t.border),
         "radius" => R(t.radius),
         "checkRadius" => R(t.check_radius),
+        "shadowLight" => C(relief(t).0),
+        "shadowDark" => C(relief(t).1),
         _ => return None,
     })
 }

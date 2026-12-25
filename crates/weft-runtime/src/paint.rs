@@ -977,8 +977,11 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
                 _ => (t.surface, if t.outlined { t.text } else { t.primary }),
             };
             let radius = t.radius.min(r.h / 2.0);
-            p.fill_rect(r, radius, bg, opacity);
-            if !primary && t.outlined {
+            let flat = n.get("flat").as_bool();
+            if !flat {
+                p.fill_rect(r, radius, bg, opacity);
+            }
+            if !primary && t.outlined && !flat {
                 p.stroke_rect(r, radius, t.border, 1.0, opacity);
             }
             let (tw, th) = {
@@ -992,8 +995,16 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
             let focused = n.get("focused").as_bool();
             let radius = t.radius.min(8.0).min(r.h / 2.0);
             let edge = if t.outlined { t.border } else { crate::theme::mix(t.border, t.background, 0.5) };
-            p.fill_rect(r, radius, t.surface, opacity);
-            p.stroke_rect(r, radius, if focused { t.primary } else { edge }, if focused { 2.0 } else { 1.0 }, opacity);
+            let flat = n.get("flat").as_bool();
+            // The focus outline goes along the box behind, which is as round as the theme says.
+            let radius = if flat { t.radius.min(r.h / 2.0) } else { radius };
+            if !flat {
+                p.fill_rect(r, radius, t.surface, opacity);
+            }
+            if focused || !flat {
+                let (edge, width) = if focused { (t.primary, 2.0) } else { (edge, 1.0) };
+                p.stroke_rect(r, radius, edge, width, opacity);
+            }
             let old = p.narrow_clip(Rect { x: r.x + 8.0, y: r.y, w: r.w - 16.0, h: r.h });
             let caret_at = focused.then(|| caret_rect(n));
             if !focused {

@@ -142,3 +142,56 @@ fn colors_of_the_theme_are_resolved_and_follow_it() {
     assert_eq!(colors(), [(0x67, 0x50, 0xa4); 3]);
     assert_eq!(colors(), [(0x25, 0x63, 0xeb); 3]);
 }
+
+/// Without a background of its own what is behind shows, and the focus is still seen.
+#[test]
+fn flat_controls_show_what_is_behind() {
+    let mut ui = ui("Window { width: 200; height: 120; background: #336699
+  Button { x: 0; y: 0; width: 90; height: 40; text: \"\"; flat: true }
+  Button { x: 100; y: 0; width: 90; height: 40; text: \"\"; flat: true; primary: true }
+  TextInput { x: 0; y: 60; width: 90; height: 40; flat: true }
+}");
+    let behind = |pic: &Pixmap, x, y| red(pic, x, y) == 0x33;
+    let pic = ui.snapshot(1.0);
+    for (x, y) in [(45, 0), (45, 20), (145, 0), (145, 20), (45, 60), (45, 80)] {
+        assert!(behind(&pic, x, y), "at {x},{y}");
+    }
+    ui.pointer_down(60.0, 80.0);
+    ui.pointer_up(60.0, 80.0);
+    let pic = ui.snapshot(1.0);
+    assert!(!behind(&pic, 45, 60) && behind(&pic, 45, 90), "only the outline of the focus");
+}
+
+/// The two sides of a relief are lighter and darker than the background of every theme.
+#[test]
+fn every_theme_has_a_relief() {
+    for theme in weft_runtime::theme::BUILTIN {
+        let src = format!(
+            "Window {{ width: 60; height: 20; theme: \"{theme}\"\n Row {{ Rectangle {{ width: 20; height: 20; color: theme.shadowLight }}\n Rectangle {{ width: 20; height: 20; color: theme.shadowDark }} }} }}"
+        );
+        let pic = ui(&src).snapshot(1.0);
+        let [light, dark, back] = [10, 30, 50].map(|x| red(&pic, x, 10));
+        // Nothing is darker than black.
+        assert!(light > back && (dark < back || back == 0), "{theme}: {light} {back} {dark}");
+    }
+}
+
+/// The button of the Kit sinks while it is held and tells about the click.
+#[test]
+fn the_soft_button_sinks() {
+    let kit = include_str!("../../../kit/soft-button/soft-button.weft");
+    let kit = &kit[..kit.find("preview ").unwrap()];
+    let mut ui = ui(&format!(
+        "{kit}\nWindow {{ width: 200; height: 100\n property int hits: 0\n SoftButton {{ x: 40; y: 30; width: 120; onPushed: hits += 1 }} }}"
+    ));
+    ui.snapshot(1.0);
+    let button = ui.root.children()[0].clone();
+    assert!(!button.get("shadow.inset").as_bool());
+    ui.pointer_down(100.0, 50.0);
+    ui.snapshot(1.0);
+    assert!(button.get("shadow.inset").as_bool());
+    ui.pointer_up(100.0, 50.0);
+    ui.snapshot(1.0);
+    assert!(!button.get("shadow.inset").as_bool());
+    assert_eq!(ui.root.get("hits").as_int(), 1);
+}

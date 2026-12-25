@@ -249,3 +249,39 @@ ru: Изменение, например "+12%"; пустое — скрыто.
 en: Green when true, red when false.
 uz: true bölsa yaşil, false bölsa qizil.
 ru: Зелёный при true, красный при false.
+
+en: Raised card of a soft relief: the color of the window, light on one side and shadow on the other.
+uz: Yumşoq relyefli börtgan karta: rangi oyna bilan bir xil, bir tomonida yoruğlik, ikkinçisida soya.
+ru: Выпуклая карточка мягкого рельефа: цвет как у окна, с одной стороны свет, с другой тень.
+
+en: Bold heading; empty hides it.
+uz: Qalin sarlavha; böş bölsa körinmaydi.
+ru: Жирный заголовок; пустой — скрыт.
+
+en: Raised button that sinks in while it is pressed. Works from the keyboard like `Button`.
+uz: Börtgan tugma, bosilganda botadi. Klaviaturadan `Button` kabi işlaydi.
+ru: Выпуклая кнопка, при нажатии вдавливается. С клавиатуры работает как `Button`.
+
+en: Accent color for the main action.
+uz: Asosiy amal uçun urğu rangi.
+ru: Акцентный цвет для главного действия.
+
+en: Stays sunk: the chosen one of several.
+uz: Botiq turadi: bir neçtadan tanlangani.
+ru: Остаётся вдавленной: выбранная из нескольких.
+
+en: Sent on a click, `Space` or `Enter`.
+uz: Bosilganda, `Space` yoki `Enter`da yuboriladi.
+ru: Посылается по щелчку, `Space` или `Enter`.
+
+en: Sunken text field with a label above and a hint below.
+uz: Botiq matn maydoni, tepasida nomi, pastida izohi.
+ru: Вдавленное текстовое поле с подписью сверху и подсказкой снизу.
+
+en: Raised card with one number: an icon in a sunken well, a label and a change.
+uz: Bitta son körsatilgan börtgan karta: botiq uyaçada belgi, nomi va özgariş.
+ru: Выпуклая карточка с одним числом: значок в углублении, подпись и изменение.
+
+en: Icon name, see `Icon`; empty hides the well.
+uz: Belgi nomi, `Icon`ga qarang; böş bölsa uyaça körinmaydi.
+ru: Имя значка, см. `Icon`; пустое скрывает углубление.

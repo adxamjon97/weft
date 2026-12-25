@@ -156,7 +156,7 @@ fn custom_theme_declaration() {
     assert_eq!(c.program.themes.len(), 2);
     assert_eq!(c.program.themes[1].base, "Brand");
 
-    let bad = project("theme-bad", &[("main.weft", "theme X: materal {}\nWindow {}\n")]);
+    let bad = project("theme-base-bad", &[("main.weft", "theme X: materal {}\nWindow {}\n")]);
     let e = compile_file(&bad.join("main.weft")).err().unwrap();
     assert!(e.contains("unknown base theme `materal`") && e.contains("did you mean `material`"), "{e}");
 }

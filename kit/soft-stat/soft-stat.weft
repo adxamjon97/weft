@@ -1,0 +1,80 @@
+/// Raised card with one number: an icon in a sunken well, a label and a change.
+component SoftStat: Rectangle {
+  /// Icon name, see `Icon`; empty hides the well.
+  property string icon
+  /// What is measured.
+  property string label: "Revenue"
+  /// The number, as text.
+  property string value: "0"
+  /// Change, e.g. "+12%"; empty hides it.
+  property string change
+  /// Green when true, red when false.
+  property bool positive: true
+
+  color: theme.background
+  radius: 18
+  shadow.color: theme.shadowDark
+  shadow.blur: 16
+  shadow.x: 6
+  shadow.y: 6
+  shadow2.color: theme.shadowLight
+  shadow2.blur: 14
+  shadow2.x: -5
+  shadow2.y: -5
+  padding: 20
+
+  Row {
+    spacing: 16
+    align: center
+
+    if icon != "": Rectangle {
+      width: 48
+      height: 48
+      radius: 14
+      align: center
+      color: theme.background
+      shadow.inset: true
+      shadow.color: theme.shadowDark
+      shadow.blur: 8
+      shadow.x: 3
+      shadow.y: 3
+      shadow2.color: theme.shadowLight
+      shadow2.blur: 7
+      shadow2.x: -3
+      shadow2.y: -3
+
+      Icon {
+        name: icon
+        size: 22
+        color: theme.primary
+      }
+    }
+    Column {
+      spacing: 2
+
+      Text {
+        text: label
+        color: theme.muted
+        font.size: 13
+      }
+      Text {
+        text: value
+        font.size: 24
+        font.bold: true
+      }
+      if change != "": Text {
+        text: change
+        color: positive ? "#16a34a" : "#dc2626"
+        font.bold: true
+      }
+    }
+  }
+}
+
+preview SoftStat {
+  width: 260
+  icon: "chart"
+  label: "Monthly revenue"
+  value: "$48,200"
+  change: "+12.5%"
+}

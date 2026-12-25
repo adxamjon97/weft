@@ -806,6 +806,10 @@ impl Gen<'_> {
             self.gradient_css(id, &mut st);
         }
 
+        if matches!(kind, "Button" | "TextInput") {
+            st.flag(get("flat"), "background:none;border-color:transparent;border-radius:inherit;", "");
+        }
+
         // `animate prop: ms easing` -> a CSS transition so the browser eases the change.
         let eased: Vec<String> = node
             .animations

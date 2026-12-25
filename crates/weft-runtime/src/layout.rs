@@ -372,7 +372,7 @@ pub(crate) fn effect(def: &weft_schema::ElementDef, name: &str) -> u8 {
         _ if name.starts_with("shadow") && def.name == "Rectangle" => PLACE,
         "color" | "background" | "opacity" | "enabled" | "clip" | "hovered" | "focused" | "pressed" | "actualWidth"
         | "actualHeight" | "textAlign" | "separators" | "checked" | "value" | "min" | "max" | "fit" | "scrim"
-        | "theme" | "title" | "currentText" => 0,
+        | "theme" | "title" | "currentText" | "flat" => 0,
         _ if ["radius", "border.", "gradient."].iter().any(|p| name.starts_with(p)) => 0,
         "text" if matches!(def.name, "TextInput" | "TextArea" | "CodeEditor") => 0,
         _ => SELF,

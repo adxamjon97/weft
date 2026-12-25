@@ -306,6 +306,8 @@ pub const ELEMENTS: &[ElementDef] = &[
         props: props![
             p("text", Ty::String, D::Str("")),
             p("primary", Ty::Bool, D::Bool(false)),
+            // Only the text: the background and the outline are those of what is behind.
+            p("flat", Ty::Bool, D::Bool(false)),
             out("pressed", Ty::Bool, D::Bool(false)),
         ],
         signals: &[Signal { name: "clicked", params: &[] }],
@@ -314,7 +316,12 @@ pub const ELEMENTS: &[ElementDef] = &[
     },
     ElementDef {
         name: "TextInput",
-        props: props![out("text", Ty::String, D::Str("")), p("placeholder", Ty::String, D::Str("")),],
+        props: props![
+            out("text", Ty::String, D::Str("")),
+            p("placeholder", Ty::String, D::Str("")),
+            // As in `Button`; the outline still shows the keyboard focus.
+            p("flat", Ty::Bool, D::Bool(false)),
+        ],
         signals: &[
             Signal { name: "edited", params: &[("text", Ty::String)] },
             Signal { name: "accepted", params: &[("text", Ty::String)] },
@@ -741,6 +748,8 @@ pub const THEME_TOKENS: &[(&str, bool)] = &[
     ("border", true),
     ("radius", false),
     ("checkRadius", false),
+    ("shadowLight", true),
+    ("shadowDark", true),
 ];
 
 /// `theme.surface` in an expression is a constant that stands for the token and is replaced

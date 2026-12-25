@@ -1,0 +1,40 @@
+/// Raised button that sinks in while it is pressed. Works from the keyboard like `Button`.
+component SoftButton: Rectangle {
+  /// Button caption.
+  property string text: "Button"
+  /// Accent color for the main action.
+  property bool primary: false
+  /// Stays sunk: the chosen one of several.
+  property bool down: false
+  /// Sent on a click, `Space` or `Enter`.
+  signal pushed()
+
+  id: soft
+  radius: theme.radius
+  color: primary ? (key.hovered ? theme.primaryHover : theme.primary) : theme.background
+  border.width: primary ? 0 : 1
+  border.color: down ? theme.primary : theme.border
+  shadow.inset: down || key.pressed
+  shadow.color: theme.shadowDark
+  shadow.blur: 9
+  shadow.x: 3
+  shadow.y: 3
+  shadow2.color: theme.shadowLight
+  shadow2.blur: 7
+  shadow2.x: -3
+  shadow2.y: -3
+
+  Button {
+    id: key
+    height: 40
+    flat: true
+    primary: soft.primary
+    text: soft.text
+    onClicked: soft.pushed()
+  }
+}
+
+preview SoftButton {
+  width: 150
+  text: "Export"
+}

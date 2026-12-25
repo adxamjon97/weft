@@ -220,6 +220,8 @@ Rectangle {
 
 - `blur` (up to 200) is the same as in CSS `box-shadow`. A shadow is drawn only around the box or only inside it, never behind it, so nothing shows through a transparent box.
 - A shadow is too faint to be the only border of a button or a field: add `border` or a color of its own. A whole window: `examples/neumorphism_demo.weft`.
+- Ready parts for this look: `weft add soft-card soft-button soft-field soft-stat`. They take the two colors from the theme: `theme.shadowLight` and `theme.shadowDark` are made from its background, or set them in a `theme` of your own.
+- `flat: true` on a `Button` or a `TextInput` leaves out its background and outline, so the shape behind it shows.
 
 ## Animation
 

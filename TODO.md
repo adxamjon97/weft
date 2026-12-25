@@ -33,3 +33,4 @@
 - [x] W-29 Вторая тень (`shadow2`) у `Rectangle`: свет с одной стороны, тень с другой (0.2.114)
 - [x] W-30 Внутренняя тень (`shadow.inset`): нажатая кнопка, поле, дорожка (0.2.114)
 - [x] W-31 Пример мягкого рельефа `examples/neumorphism_demo.weft`, в тёмном и светлом виде (0.2.114)
+- [x] W-32 Weft Kit: `soft-card`, `soft-button`, `soft-field`, `soft-stat` (0.2.115)

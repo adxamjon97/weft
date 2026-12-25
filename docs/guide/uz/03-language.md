@@ -220,6 +220,8 @@ Rectangle {
 
 - `blur` (200 gaça) CSS `box-shadow`dagi bilan bir xil. Soya faqat element atrofida yoki faqat içida çiziladi, tagida emas: şaffof element ortidan körinmaydi.
 - Soya juda xira, u tugma yoki maydonning yagona çegarasi böla olmaydi: `border` yoki öz rangini qöşing. Butun oyna: `examples/neumorphism_demo.weft`.
+- Bu körinişning tayyor qismlari: `weft add soft-card soft-button soft-field soft-stat`. Ikkala rangni mavzudan oladi: `theme.shadowLight` va `theme.shadowDark` uning fonidan çiqadi, yoki öz `theme`ingizda bering.
+- `Button` va `TextInput`dagi `flat: true` ularning foni va ramkasini olib taşlaydi: tagidagi şakl körinadi.
 
 ## Animatsiya
 

@@ -187,8 +187,13 @@ fn emit(n: &NodeRc, t: &Theme, parent_opacity: f32, z: i32, tip: &str, out: &mut
                 (t.surface, if t.outlined { t.text } else { t.primary })
             };
             let radius = t.radius.min(r.h / 2.0);
-            let border =
-                if !primary && t.outlined { format!(";border:1px solid {}", css(t.border)) } else { String::new() };
+            let flat = n.get("flat").as_bool();
+            let bg = if flat { 0 } else { bg };
+            let border = if !primary && t.outlined && !flat {
+                format!(";border:1px solid {}", css(t.border))
+            } else {
+                String::new()
+            };
             out.push_str(&format!(
                 "<div class=\"weft-t\" style=\"{base};background:{};color:{};border-radius:{}px;font-size:{}px;{}justify-content:center{}\">{}</div>\n",
                 css(bg), css(fg), radius, font_size(n), font_weight(n), border, esc(&n.text("text"))
@@ -197,11 +202,12 @@ fn emit(n: &NodeRc, t: &Theme, parent_opacity: f32, z: i32, tip: &str, out: &mut
         "TextInput" => {
             let radius = t.radius.min(8.0).min(r.h / 2.0);
             let edge = if t.outlined { t.border } else { theme::mix(t.border, t.background, 0.5) };
+            let (back, edge) = if n.get("flat").as_bool() { (0, 0) } else { (t.surface, edge) };
             let text = n.text("text");
             let (shown, color) = if text.is_empty() { (n.text("placeholder"), t.muted) } else { (text, t.text) };
             out.push_str(&format!(
                 "<div class=\"weft-t\" style=\"{base};background:{};border:1px solid {};border-radius:{}px;color:{};font-size:{}px;padding:0 10px\">{}</div>\n",
-                css(t.surface), css(edge), radius, css(color), font_size(n), esc(&shown)
+                css(back), css(edge), radius, css(color), font_size(n), esc(&shown)
             ));
         }
         "Checkbox" => {

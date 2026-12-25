@@ -111,6 +111,7 @@ pub const WORDS: &[(&str, &str, &str)] = &[
     ("currentText", "текущийТекст", "joriyMatn"),
     ("open", "открыт", "oçiq"),
     ("primary", "основной", "asosiy"),
+    ("flat", "плоская", "yassi"),
     ("scrollY", "прокруткаY", "aylanişY"),
     ("separators", "разделители", "ajratgiçlar"),
     ("source", "источник", "manba"),
@@ -149,6 +150,8 @@ pub const WORDS: &[(&str, &str, &str)] = &[
     ("surface", "поверхность", "yuza"),
     ("surfaceHover", "поверхностьНаведён", "yuzaUstida"),
     ("surfacePressed", "поверхностьНажат", "yuzaBosilgan"),
+    ("shadowLight", "теньСветлая", "soyaYorug"),
+    ("shadowDark", "теньТёмная", "soyaToq"),
     ("checkRadius", "радиусФлажка", "belgiRadius"),
     // built-in signal handlers
     ("onClicked", "приНажатии", "bosilganda"),
