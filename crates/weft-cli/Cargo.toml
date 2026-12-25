@@ -30,5 +30,5 @@ weft-runtime = { workspace = true, features = ["svg"] }
 weft-schema.workspace = true
 weft-codegen.workspace = true
 serde_json = "1"
-base64 = "0.22"
+base64 = "0.23"
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "png-format"] }
