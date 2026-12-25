@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"Window { Buton {} }\")"
+---
+error: unknown element `Buton` (did you mean `Button`?)
+  --> t.weft:1:10
+  |
+1 | Window { Buton {} }
+  |          ^^^^^

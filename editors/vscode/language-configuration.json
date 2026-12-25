@@ -1,0 +1,16 @@
+{
+  "comments": { "lineComment": "//", "blockComment": ["/*", "*/"] },
+  "brackets": [["{", "}"], ["[", "]"], ["(", ")"]],
+  "autoClosingPairs": [
+    { "open": "{", "close": "}" },
+    { "open": "[", "close": "]" },
+    { "open": "(", "close": ")" },
+    { "open": "\"", "close": "\"", "notIn": ["string", "comment"] }
+  ],
+  "surroundingPairs": [["{", "}"], ["[", "]"], ["(", ")"], ["\"", "\""]],
+  "indentationRules": {
+    "increaseIndentPattern": "^.*(\\{[^}\"']*|(^|\\s)(Начало|начало|Begin)\\s*)$",
+    "decreaseIndentPattern": "^\\s*(\\}|(Конец|конец|End|Tugaş|tugaş)(\\s|$))"
+  },
+  "folding": { "markers": { "start": "(\\{|(^|\\s)(Начало|начало|Begin))\\s*$", "end": "^\\s*(\\}|(Конец|конец|End|Tugaş|tugaş)(\\s|$))" } }
+}

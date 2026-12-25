@@ -1,0 +1,8 @@
+target
+.git
+
+**/__snapshots__/*.new.png
+.env
+.env/
+*.log
+tmp

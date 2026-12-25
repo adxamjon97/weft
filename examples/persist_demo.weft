@@ -1,0 +1,23 @@
+Window {
+  width: 300
+  height: 180
+  // Saved to .weft-state.json (native) or localStorage (web) and restored next run.
+  @persist property int count: 0
+  @persist property string name: "friend"
+
+  Column {
+    padding: 18
+    spacing: 10
+    Text {
+      text: "hello, {name}"
+    }
+    Text {
+      text: "opened {count} times"
+      color: "#2563eb"
+    }
+    Button {
+      text: "+1"
+      onClicked: count = count + 1
+    }
+  }
+}

@@ -1,0 +1,112 @@
+// TreeView pattern: a flattened node list with a depth, rendered with indentation and a
+// chevron, and expand/collapse driven by a set of open folder ids (list<int>) toggled with
+// the `append` / `without` / `contains` list helpers. Works up to three levels deep here.
+
+model Node {
+  int id
+  int depth
+  string label
+  bool folder
+  int parent   // enclosing folder id, or -1 for a root
+  int grand    // grandparent folder id, or -1
+}
+
+Window {
+  width: 360
+  height: 380
+  property list<int> open: [1, 2]
+  property list<Node> nodes: [
+  {
+    id: 1, depth: 0, label: "src",        folder: true,  parent: -1, grand: -1
+  }
+  ,
+  {
+    id: 2, depth: 1, label: "components",  folder: true,  parent: 1,  grand: -1
+  }
+  ,
+  {
+    id: 3, depth: 2, label: "Button.weft", folder: false, parent: 2,  grand: 1
+  }
+  ,
+  {
+    id: 4, depth: 2, label: "Table.weft",  folder: false, parent: 2,  grand: 1
+  }
+  ,
+  {
+    id: 5, depth: 1, label: "main.weft",   folder: false, parent: 1,  grand: -1
+  }
+  ,
+  {
+    id: 6, depth: 0, label: "assets",      folder: true,  parent: -1, grand: -1
+  }
+  ,
+  {
+    id: 7, depth: 1, label: "logo.png",    folder: false, parent: 6,  grand: -1
+  }
+  ,
+  {
+    id: 8, depth: 1, label: "theme.css",   folder: false, parent: 6,  grand: -1
+  }
+  ,
+  {
+    id: 9, depth: 0, label: "README.md",   folder: false, parent: -1, grand: -1
+  }
+  ]
+
+  Column {
+    padding: 12
+    spacing: 1
+
+    Text {
+      text: "Project files"
+      font.bold: true
+      color: "#374151"
+    }
+    Rectangle {
+      height: 1
+      color: "#e5e7eb"
+    }
+
+    // A row is visible when every enclosing folder on its path is open.
+    for n in nodes if n.depth == 0 || (contains(open, n.parent) && (n.grand < 0 || contains(open, n.grand))) {
+      Rectangle {
+        color: hovered ? "#f3f4f6" : "#ffffff"
+        radius: 6
+        onClicked: {
+          if n.folder {
+            open = contains(open, n.id) ? without(open, n.id) : append(open, n.id)
+          }
+        }
+        Row {
+          padding: 6
+          spacing: 6
+          align: center
+
+          // Indentation by depth.
+          Rectangle {
+            width: n.depth * 18
+            height: 1
+          }
+
+          // Folders show a chevron that flips when open; files show a file icon.
+          if n.folder: Icon {
+            name: contains(open, n.id) ? "chevron-down" : "chevron-right"
+            size: 16
+            color: "#6b7280"
+          }
+          if !n.folder: Icon {
+            name: "file"
+            size: 15
+            color: "#9ca3af"
+          }
+
+          Text {
+            text: n.label
+            color: n.folder ? "#111827" : "#374151"
+            font.bold: n.folder
+          }
+        }
+      }
+    }
+  }
+}

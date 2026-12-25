@@ -1,0 +1,76 @@
+/// Sign-in form: email, password, a remember-me switch and a button.
+component LoginForm: Rectangle {
+  /// Heading.
+  property string title: "Sign in"
+  /// The email the user typed.
+  property string email
+  /// The password the user typed.
+  property string password
+  /// Error under the button; empty hides it.
+  property string error
+  /// Sent with email and password when the button is pressed.
+  signal submitted(string email, string password)
+
+  id: form
+  color: theme.surface
+  border.color: theme.border
+  border.width: 1
+  radius: theme.radius
+  padding: 24
+  spacing: 14
+
+  Text {
+    text: title
+    font.size: 22
+    font.bold: true
+  }
+  Column {
+    spacing: 6
+
+    Text {
+      text: "Email"
+      font.bold: true
+      font.size: 13
+    }
+    TextInput {
+      text <=> email
+      placeholder: "you@example.com"
+    }
+  }
+  Column {
+    spacing: 6
+
+    Text {
+      text: "Password"
+      font.bold: true
+      font.size: 13
+    }
+    TextInput {
+      text <=> password
+      placeholder: "At least 8 characters"
+    }
+  }
+  Switch {
+    text: "Remember me"
+  }
+  Button {
+    text: "Sign in"
+    primary: true
+    onClicked: {
+      if email == "" {
+        error = "Enter your email"
+      } else {
+        error = ""
+        form.submitted(email, password)
+      }
+    }
+  }
+  if error != "": Text {
+    text: error
+    color: "#dc2626"
+  }
+}
+
+preview LoginForm {
+  width: 320
+}

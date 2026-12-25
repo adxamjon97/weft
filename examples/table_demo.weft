@@ -1,0 +1,139 @@
+// TableView pattern: a header row plus data rows, with real elements inside cells
+// (a colored status badge and a Button), zebra striping and click-to-select.
+// Weft has no "cells can't hold elements" limit — a cell is just ordinary Weft content.
+
+model User {
+  int id
+  string name
+  string role
+  bool active
+}
+
+Window {
+  width: 520
+  height: 320
+  property list<User> users: [
+  {
+    id: 1, name: "Aziza Karimova", role: "Admin", active: true
+  }
+  ,
+  {
+    id: 2, name: "Bekzod Tursunov", role: "Editor", active: true
+  }
+  ,
+  {
+    id: 3, name: "Dilnoza Yusupova", role: "Viewer", active: false
+  }
+  ,
+  {
+    id: 4, name: "Jasur Rahimov", role: "Editor", active: true
+  }
+  ,
+  {
+    id: 5, name: "Malika Saidova", role: "Viewer", active: false
+  }
+  ]
+  property int selected: -1
+
+  Column {
+    padding: 16
+    spacing: 0
+
+    // Header row.
+    Row {
+      padding: 10
+      spacing: 8
+      Text {
+        text: "#"
+        width: 28
+        font.bold: true
+        color: "#6b7280"
+      }
+      Text {
+        text: "Name"
+        width: 180
+        font.bold: true
+        color: "#6b7280"
+      }
+      Text {
+        text: "Role"
+        width: 90
+        font.bold: true
+        color: "#6b7280"
+      }
+      Text {
+        text: "Status"
+        width: 90
+        font.bold: true
+        color: "#6b7280"
+      }
+      Text {
+        text: ""
+        grow: 1
+      }
+    }
+    Rectangle {
+      height: 1
+      color: "#e5e7eb"
+    }
+
+    // Data rows: zebra striping + selection highlight, elements inside cells.
+    for u, i in users: Rectangle {
+      color: selected == i ? "#eef2ff" : (hovered ? "#f3f4f6" : (i % 2 == 0 ? "#ffffff" : "#f9fafb"))
+      radius: 6
+      onClicked: selected = i
+      Row {
+        padding: 10
+        spacing: 8
+        align: center
+
+        Text {
+          text: "{u.id}"
+          width: 28
+          color: "#9ca3af"
+        }
+        Text {
+          text: u.name
+          width: 180
+        }
+        Text {
+          text: u.role
+          width: 90
+          color: "#374151"
+        }
+
+        // A status badge cell — an element, not just text.
+        Rectangle {
+          width: 90
+          Rectangle {
+            color: u.active ? "#dcfce7" : "#fee2e2"
+            radius: 10
+            padding: 4
+            Text {
+              text: u.active ? "active" : "off"
+              font.size: 11
+              color: u.active ? "#16a34a" : "#dc2626"
+              textAlign: center
+            }
+          }
+        }
+
+        // A Button inside a cell.
+        Button {
+          text: "Edit"
+          onClicked: selected = i
+        }
+      }
+    }
+
+    Rectangle {
+      height: 1
+      color: "#e5e7eb"
+    }
+    Text {
+      text: selected >= 0 ? "Selected: {users[selected].name}" : "Click a row to select"
+      color: "#6b7280"
+      font.size: 12
+    }
+  }
+}

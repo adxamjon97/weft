@@ -1,0 +1,56 @@
+Window {
+  width: 360
+  height: 260
+  background: #0f172a
+  Column {
+    padding: 20
+    spacing: 16
+    Text {
+      text: "Burchak bo'yicha radius"
+      color: white
+      font.size: 18
+      font.bold: true
+    }
+    Row {
+      spacing: 14
+      Rectangle {
+        width: 90
+        height: 70
+        color: #3b82f6
+        radius.topLeft: 24
+        radius.bottomRight: 24
+      }
+      Rectangle {
+        width: 90
+        height: 70
+        color: #22c55e
+        radius.topRight: 35
+      }
+      Rectangle {
+        width: 90
+        height: 70
+        color: #f59e0b
+        radius: 10
+        radius.bottomLeft: 0
+        radius.bottomRight: 0
+      }
+    }
+    Text {
+      text: "Chat pufagi (bitta burchak o'tkir):"
+      color: #cbd5e1
+      font.size: 13
+    }
+    Rectangle {
+      width: 220
+      height: 48
+      color: #2563eb
+      radius: 18
+      radius.bottomLeft: 2
+      Text {
+        text: "Salom!"
+        color: white
+        textAlign: "center"
+      }
+    }
+  }
+}

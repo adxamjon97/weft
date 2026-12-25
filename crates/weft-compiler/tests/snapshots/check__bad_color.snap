@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"Rectangle { color: \\\"redd\\\" }\")"
+---
+error: `redd` is not a color; use #rgb, #rrggbb, #rrggbbaa or a name like "white"
+  --> t.weft:1:20
+  |
+1 | Rectangle { color: "redd" }
+  |                    ^^^^^^

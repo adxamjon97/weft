@@ -1,0 +1,34 @@
+model Task {
+  string title
+  bool done
+}
+
+Window {
+  property list<Task> tasks
+  property string draft
+  signal add(string text)
+  signal toggle(int index)
+  signal savedAs(Task task, list<string> names)
+  signal clear()
+
+  TextInput {
+    text <=> draft
+  }
+  Button {
+    text: "Add"
+    onClicked: add(draft)
+  }
+  Button {
+    text: "Save"
+    onClicked: savedAs(tasks[0], ["a", "b"])
+  }
+  Button {
+    text: "Clear"
+    onClicked: clear()
+  }
+  for t, i in tasks: Checkbox {
+    text: t.title
+    checked: t.done
+    onToggled: toggle(i)
+  }
+}

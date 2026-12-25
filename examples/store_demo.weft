@@ -1,0 +1,52 @@
+// A global `store` holds state shared across the whole app. Any element reads it as
+// Store.prop and writes it from a handler — no prop drilling between components.
+store Cart {
+  property int items: 0
+  property real price: 4.50
+}
+
+component CartBadge: Rectangle {
+  height: 40
+  radius: 20
+  gradient.from: "#7873f5"
+  gradient.to: "#ff6ec4"
+  gradient.angle: 0
+  property real total: Cart.items * Cart.price
+  Text {
+    text: "Savat: {Cart.items} dona · {fixed(total, 2)} $"
+    color: "#ffffff"
+    font.size: 16
+    padding: 11
+  }
+}
+
+Window {
+  width: 380
+  height: 240
+  background: "#13161d"
+
+  Column {
+    padding: 22
+    spacing: 16
+
+    CartBadge {}
+
+    Row {
+      spacing: 12
+      Button {
+        text: "+ qo'shish"
+        onClicked: Cart.items += 1
+      }
+      Button {
+        text: "− olib tashlash"
+        onClicked: Cart.items -= 1
+      }
+    }
+
+    Text {
+      text: "Store butun ilova bo'ylab bitta — har joydan Cart.items"
+      color: "#8a93a6"
+      font.size: 13
+    }
+  }
+}

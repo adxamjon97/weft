@@ -1,0 +1,34 @@
+// Rich text: font.bold and font.italic on Text.
+Window {
+  width: 360
+  height: 220
+  background: "#0f1115"
+  Column {
+    padding: 24
+    spacing: 12
+    Text {
+      text: "Oddiy matn"
+      color: "#f8f8f2"
+      font.size: 20
+    }
+    Text {
+      text: "Qalin (bold)"
+      color: "#8be9fd"
+      font.size: 20
+      font.bold: true
+    }
+    Text {
+      text: "Kursiv (italic)"
+      color: "#50fa7b"
+      font.size: 20
+      font.italic: true
+    }
+    Text {
+      text: "Qalin + kursiv"
+      color: "#ff79c6"
+      font.size: 20
+      font.bold: true
+      font.italic: true
+    }
+  }
+}

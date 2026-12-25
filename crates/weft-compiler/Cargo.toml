@@ -1,0 +1,22 @@
+[package]
+name = "weft-ui-compiler"
+description = "Type checker and IR of the Weft UI language"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["gui", "compilers"]
+include.workspace = true
+
+[lib]
+name = "weft_compiler"
+
+[dependencies]
+weft-syntax.workspace = true
+weft-schema.workspace = true
+
+[dev-dependencies]
+insta = "1"

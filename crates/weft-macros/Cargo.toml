@@ -1,0 +1,19 @@
+[package]
+name = "weft-ui-macros"
+description = "include_weft! and weft! macros: compile .weft UI to Rust at build time"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+include.workspace = true
+
+[lib]
+name = "weft_macros"
+proc-macro = true
+
+[dependencies]
+weft-codegen.workspace = true

@@ -1,0 +1,46 @@
+/// Colored message box: info, success, warning or error.
+component Alert: Rectangle {
+  /// "info", "success", "warning" or "error".
+  property string kind: "info"
+  /// Bold first line; empty hides it.
+  property string title
+  /// The message.
+  property string text: "Message"
+
+  color: kind == "error" ? "#fef2f2" : kind == "warning" ? "#fffbeb" : kind == "success" ? "#f0fdf4" : "#eff6ff"
+  border.color: kind == "error" ? "#fecaca" : kind == "warning" ? "#fde68a" : kind == "success" ? "#bbf7d0" : "#bfdbfe"
+  border.width: 1
+  radius: 8
+  padding: 12
+
+  Row {
+    spacing: 10
+
+    Icon {
+      name: kind
+      color: kind == "error" ? "#dc2626" : kind == "warning" ? "#d97706" : kind == "success" ? "#16a34a" : "#2563eb"
+    }
+    Column {
+      grow: 1
+      spacing: 2
+
+      if title != "": Text {
+        text: title
+        font.bold: true
+        color: "#111827"
+      }
+      Text {
+        text: text
+        wrap: true
+        color: "#374151"
+      }
+    }
+  }
+}
+
+preview Alert {
+  width: 340
+  kind: "warning"
+  title: "Disk almost full"
+  text: "Only 2 GB left. Remove old builds to free space."
+}

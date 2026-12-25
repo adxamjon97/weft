@@ -1,0 +1,49 @@
+// Debug blocks, Assert checks and plain TODO comments: everything that helps
+// while you build, and none of it in a finished app.
+// TODO: add a reset button
+
+Window {
+  title: "Debug demo"
+  width: 320
+  height: 260
+  align: center
+
+  property int price: 12
+  property int qty: 7
+  property int total: price * qty
+
+  Column {
+    align: center
+    spacing: 10
+
+    Text {
+      text: "Total: {total}"
+      font.size: 24
+    }
+
+    // never negative — checked in dev, warns in the console if it ever is
+    Assert { total >= 0 }
+    Assert { total == price * qty, "total out of sync" }
+
+    Row {
+      spacing: 8
+      Button {
+        text: "-"
+        onClicked: qty -= 1
+      }
+      Button {
+        text: "+"
+        primary: true
+        onClicked: qty += 1
+      }
+    }
+
+    // only rendered in the live preview / a debug build — stripped from release
+    Debug {
+      Text {
+        text: "price={price}  qty={qty}  total={total}"
+        color: "#8a8f98"
+      }
+    }
+  }
+}

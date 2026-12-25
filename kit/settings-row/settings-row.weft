@@ -1,0 +1,38 @@
+/// Setting with a title, a description and a switch on the right.
+component SettingsRow: Row {
+  /// Setting name.
+  property string title: "Setting"
+  /// Grey explanation; empty hides it.
+  property string description
+  /// On or off; bind it with `checked <=> notifications`.
+  property bool checked
+
+  spacing: 12
+  align: center
+  padding: 4
+
+  Column {
+    grow: 1
+    spacing: 2
+
+    Text {
+      text: title
+    }
+    if description != "": Text {
+      text: description
+      color: theme.muted
+      font.size: 12
+      wrap: true
+    }
+  }
+  Switch {
+    checked <=> checked
+  }
+}
+
+preview SettingsRow {
+  width: 340
+  title: "Notifications"
+  description: "Send me a message when a build finishes"
+  checked: true
+}

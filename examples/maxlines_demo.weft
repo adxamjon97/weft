@@ -1,0 +1,47 @@
+Window {
+  width: 360
+  height: 320
+  background: #0f172a
+  Column {
+    padding: 18
+    spacing: 14
+
+    property string long: "Weft — bu deklarativ UI tili bo'lib, kichik va tez Rust binarlariga kompilyatsiya qilinadi va o'z renderi bilan ishlaydi."
+
+    Text {
+      text: "maxLines: 1"
+      color: #94a3b8
+      font.size: 12
+    }
+    Text {
+      text: long
+      color: white
+      font.size: 15
+      maxLines: 1
+    }
+
+    Text {
+      text: "maxLines: 2"
+      color: #94a3b8
+      font.size: 12
+    }
+    Text {
+      text: long
+      color: white
+      font.size: 15
+      maxLines: 2
+    }
+
+    Text {
+      text: "cheklovsiz (wrap)"
+      color: #94a3b8
+      font.size: 12
+    }
+    Text {
+      text: long
+      color: #cbd5e1
+      font.size: 15
+      wrap: true
+    }
+  }
+}

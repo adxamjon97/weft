@@ -1,0 +1,71 @@
+Window {
+  width: 360
+  height: 240
+  background: #0f172a
+  Column {
+    padding: 18
+    spacing: 14
+    Text {
+      text: "Tomon bo'yicha chegara"
+      color: white
+      font.size: 16
+      font.bold: true
+    }
+    Row {
+      spacing: 14
+      Rectangle {
+        width: 90
+        height: 60
+        color: #1e293b
+        border.left: 4
+        border.color: #3b82f6
+        Text {
+          text: "left"
+          color: #cbd5e1
+          textAlign: "center"
+        }
+      }
+      Rectangle {
+        width: 90
+        height: 60
+        color: #1e293b
+        border.bottom: 3
+        border.color: #22c55e
+        Text {
+          text: "bottom"
+          color: #cbd5e1
+          textAlign: "center"
+        }
+      }
+      Rectangle {
+        width: 90
+        height: 60
+        color: #1e293b
+        border.width: 2
+        border.top: 6
+        border.color: #f59e0b
+        Text {
+          text: "top+all"
+          color: #cbd5e1
+          textAlign: "center"
+        }
+      }
+    }
+    Text {
+      text: "Underline input uslubi:"
+      color: #94a3b8
+      font.size: 12
+    }
+    Rectangle {
+      width: 300
+      height: 36
+      color: #0f172a
+      border.bottom: 2
+      border.color: #64748b
+      Text {
+        text: "ismingiz..."
+        color: #64748b
+      }
+    }
+  }
+}

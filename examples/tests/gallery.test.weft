@@ -1,0 +1,27 @@
+// Каталог: вкладки, выбор, ввод.
+test "radio and combobox on the Choices tab" {
+  mount "../gallery/main.weft"
+  click "Choices"
+  click "Large"
+  expect size == "Large"
+  click "Choose a city"
+  click "Bukhara"
+  expect visible "Bukhara"
+}
+
+test "typing into the name field" {
+  mount "../gallery/main.weft"
+  click "Your name"
+  key End
+  type "a"
+  expect name == "Anna"
+  expect visible "Hello, Anna!"
+}
+
+test "lists tab scrolls" {
+  mount "../gallery/main.weft" theme "material-dark"
+  click "Lists"
+  expect hidden "Hello, Ann!"
+  scroll "1. Ann" 400
+  expect visible "14. Nodir"
+}

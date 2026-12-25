@@ -1,0 +1,22 @@
+Window {
+  width: 300
+  height: 200
+  property bool on: false
+  Column {
+    padding: 20
+    spacing: 16
+    Rectangle {
+      width: 120
+      height: 70
+      radius: 10
+      color: on ? "#2563eb" : "#e5e7eb"
+      opacity: on ? 1.0 : 0.4
+      animate color: 300
+      animate opacity: 300
+    }
+    Button {
+      text: "Toggle"
+      onClicked: on = !on
+    }
+  }
+}

@@ -1,0 +1,43 @@
+model Repo {
+  string name
+  int stargazers_count
+}
+
+Window {
+  width: 380
+  height: 220
+  property string note: "tap refresh to load"
+  property Repo repo: {
+    name: "—", stargazers_count: 0
+  }
+
+  Http {
+    id: api
+    url: "https://api.github.com/repos/rust-lang/rust"
+    onLoaded(body): {
+      repo = fromJson(body)
+      note = "loaded"
+    }
+    onFailed(err): note = "failed: {err}"
+  }
+
+  Column {
+    padding: 16
+    spacing: 8
+    Text {
+      text: api.loading ? "loading…" : note
+      color: "#6b7280"
+    }
+    Text {
+      text: repo.name
+    }
+    Text {
+      text: "★ {repo.stargazers_count}"
+      color: "#f59e0b"
+    }
+    Text {
+      text: "status {api.status}"
+      color: "#9ca3af"
+    }
+  }
+}

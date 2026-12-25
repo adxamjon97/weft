@@ -1,0 +1,9 @@
+---
+source: crates/weft-syntax/tests/parse.rs
+expression: "err(\"Text { text: \\\"Салом\\\" width: 1 }\")"
+---
+error: expected `;` or a new line, found `width`
+  --> test.weft:1:22
+  |
+1 | Text { text: "Салом" width: 1 }
+  |                      ^^^^^

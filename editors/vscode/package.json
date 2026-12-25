@@ -1,0 +1,99 @@
+{
+  "name": "weft",
+  "displayName": "Weft",
+  "description": "Weft UI language: highlighting, live error checking, completion, formatting and component preview",
+  "version": "0.2.79",
+  "icon": "icon.png",
+  "publisher": "weft",
+  "license": "(MIT OR Apache-2.0 OR Zlib)",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Formatters",
+    "Linters"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:weft"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "weft",
+        "aliases": [
+          "Weft",
+          "weft"
+        ],
+        "extensions": [
+          ".weft"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "wgsl",
+        "aliases": [
+          "WGSL",
+          "wgsl"
+        ],
+        "extensions": [
+          ".wgsl"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "weft",
+        "scopeName": "source.weft",
+        "path": "./syntaxes/weft.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.wgsl": "wgsl"
+        }
+      },
+      {
+        "language": "wgsl",
+        "scopeName": "source.wgsl",
+        "path": "./syntaxes/wgsl.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "weft.preview",
+        "title": "Weft: Preview component"
+      },
+      {
+        "command": "weft.run",
+        "title": "Weft: Run file (hot reload)"
+      },
+      {
+        "command": "weft.test",
+        "title": "Weft: Run tests in this file"
+      }
+    ],
+    "configuration": {
+      "title": "Weft",
+      "properties": {
+        "weft.path": {
+          "type": "string",
+          "default": "weft",
+          "description": "Path to the weft program (weft check / fmt / run)."
+        },
+        "weft.checkOnType": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check the file while typing, not only on save."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[weft]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false,
+        "editor.formatOnSave": true
+      }
+    }
+  }
+}

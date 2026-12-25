@@ -1,0 +1,24 @@
+/// Small rounded label: status, count, tag.
+component Badge: Rectangle {
+  /// Label text.
+  property string text: "New"
+  /// "primary", "neutral", "success", "warning" or "danger".
+  property string tone: "primary"
+
+  color: tone == "success" ? "#dcfce7" : tone == "warning" ? "#fef3c7" : tone == "danger" ? "#fee2e2" : tone == "neutral" ? theme.surfaceHover : theme.primary
+  radius: 99
+  padding: 4
+  align: center
+
+  Text {
+    text: text
+    font.size: 12
+    font.bold: true
+    margin: 4
+    color: tone == "success" ? "#166534" : tone == "warning" ? "#92400e" : tone == "danger" ? "#991b1b" : tone == "neutral" ? theme.text : theme.onPrimary
+  }
+}
+
+preview Badge {
+  text: "Beta"
+}

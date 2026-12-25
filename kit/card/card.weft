@@ -1,0 +1,31 @@
+/// Surface with a title, a description and your own content below.
+component Card: Rectangle {
+  /// Bold heading.
+  property string title: "Title"
+  /// Grey text under the heading; empty hides it.
+  property string description
+
+  color: theme.surface
+  border.color: theme.border
+  border.width: 1
+  radius: theme.radius
+  padding: 16
+  spacing: 8
+
+  Text {
+    text: title
+    font.bold: true
+    font.size: 16
+  }
+  if description != "": Text {
+    text: description
+    color: theme.muted
+    wrap: true
+  }
+}
+
+preview Card {
+  width: 300
+  title: "Card title"
+  description: "Cards group related content. Put any elements inside."
+}

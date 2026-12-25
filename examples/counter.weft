@@ -1,0 +1,53 @@
+// Счётчик: свойство, привязки, сигнал для Rust и условие `if`.
+Window {
+  id: root
+  title: "Counter"
+  width: 320
+  height: 200
+  align: center                  // children centered horizontally and vertically
+
+  property int count: 0          // из Rust: app.set_count(5), app.count()
+  signal reset()                 // из Rust: app.on_reset(|app| ...)
+
+  Column {
+    align: center               // children centered horizontally
+    spacing: 12
+
+    Text {
+      text: "Value: {count}"           // binding: пересчёт только при изменении count
+      font.size: 20
+      color: count < 0 ? "#d33" : "#222"
+    }
+    Row {
+      spacing: 8
+      Button {
+        text: "-"
+        onClicked: count -= 1
+      }
+      Button {
+        text: "+"
+        primary: true
+        onClicked: count += 1
+      }
+      Button {
+        text: "0"
+        onClicked: root.reset()
+      }
+    }
+    if count > 10: Text {
+      text: "Big!"
+    }
+  }
+}
+
+// Свой компонент с параметрами (идея SwiftUI/Compose, синтаксис QML)
+component Card: Rectangle {
+  property string title
+  radius: 8
+  padding: 12
+  color: "#fff"
+  Text {
+    text: title
+    font.bold: true
+  }
+}

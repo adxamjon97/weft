@@ -1,0 +1,44 @@
+Window {
+  title: "Switch & if:"
+  width: 360
+  height: 260
+  padding: 16
+
+  property string kind: "warning"
+  property int age: 70
+  property string description: "A short note."
+
+  Column {
+    spacing: 10
+
+    // switch as an expression, string scrutinee, bare-name keys
+    Rectangle {
+      height: 40
+      radius: 8
+      color: switch(kind) {
+        error:   "#fef2f2"
+        warning: "#fffbeb"
+        success: "#f0fdf4"
+        else:    "#eff6ff"
+      }
+      Text {
+        text: "kind = {kind}"
+      }
+    }
+
+    // switch over numbers with multiple keys per arm
+    Text {
+      text: switch(age) {
+        0, 1, 2: "baby"
+        65:      "senior"
+        else:    "adult"
+      }
+    }
+
+    // single-child if with the colon shortcut
+    if description != "": Text {
+      text: description
+      color: "#6b7280"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+[package]
+name = "tasks-sqlite-app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+weft-ui = { path = "../../../crates/weft" }
+# `bundled` builds SQLite into the program: nothing to install.
+rusqlite = { version = "0.44", features = ["bundled"] }

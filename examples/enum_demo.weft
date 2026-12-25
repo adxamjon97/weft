@@ -1,0 +1,36 @@
+enum Status {
+  todo doing done
+}
+
+Window {
+  width: 300
+  height: 160
+  property Status s: doing
+  Column {
+    padding: 12
+    spacing: 6
+    Text {
+      text: "state: {s}"
+      color: switch(s) {
+        Status.todo: "#888888"
+        Status.doing: "#2563eb"
+        Status.done: "#16a34a"
+      }
+    }
+    Row {
+      spacing: 6
+      Button {
+        text: "todo"
+        onClicked: s = Status.todo
+      }
+      Button {
+        text: "doing"
+        onClicked: s = Status.doing
+      }
+      Button {
+        text: "done"
+        onClicked: s = Status.done
+      }
+    }
+  }
+}

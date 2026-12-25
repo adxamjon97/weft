@@ -1,0 +1,14 @@
+test "two people split the bill" {
+  mount "main.weft"
+  expect visible "Each pays"
+  expect visible "22"
+  click "+"
+  expect people == 3
+  expect visible "15"
+}
+
+test "a big tip is marked" {
+  mount "main.weft"
+  set percent = 20
+  expect visible "generous"
+}

@@ -1,0 +1,21 @@
+[package]
+name = "weft-ui-codegen"
+description = "Generates Rust code from Weft IR (release builds: no interpreter in the binary)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["gui", "compilers"]
+include.workspace = true
+
+[lib]
+name = "weft_codegen"
+
+[dependencies]
+weft-compiler.workspace = true
+
+[dev-dependencies]
+weft-syntax.workspace = true

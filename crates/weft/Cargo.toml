@@ -1,0 +1,34 @@
+[package]
+name = "weft-ui"
+description = "Weft: a declarative, QML-style UI language for Rust, compiled to native code"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+include.workspace = true
+
+[lib]
+name = "weft"
+
+[features]
+default = ["window", "svg", "dialogs"]
+window = ["weft-runtime/window"]
+# The FileDialog element.
+dialogs = ["weft-runtime/dialogs"]
+gpu = ["weft-runtime/gpu"]
+# The Http and WebSocket elements. Off: they stay idle.
+net = ["weft-runtime/net"]
+svg = ["weft-runtime/svg"]
+# Text inside SVG files (adds about 1 MB).
+svg-text = ["weft-runtime/svg-text"]
+
+[dependencies]
+weft-runtime.workspace = true
+weft-macros.workspace = true
+
+[dev-dependencies]
+weft-interp.workspace = true

@@ -1,0 +1,22 @@
+component AmountRow: Row {
+  property string label
+  property real value
+  property real max: 100
+
+  spacing: 12
+  align: center
+
+  Text {
+    text: label
+    width: 90
+  }
+  Slider {
+    grow: 1
+    max: max
+    value <=> value
+  }
+  Text {
+    text: "{round(value)}"
+    width: 40
+  }
+}

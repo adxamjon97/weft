@@ -1,0 +1,467 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: p
+---
+Program {
+    nodes: [
+        Node {
+            kind: "Window",
+            written_as: "Window",
+            id_name: None,
+            custom_props: [
+                CustomProp {
+                    name: "speed",
+                    ty: Real,
+                    persist: false,
+                },
+            ],
+            custom_signals: [],
+            bindings: [
+                (
+                    "width",
+                    Const(
+                        Real(
+                            960.0,
+                        ),
+                    ),
+                ),
+                (
+                    "height",
+                    Const(
+                        Real(
+                            600.0,
+                        ),
+                    ),
+                ),
+                (
+                    "speed",
+                    Const(
+                        Real(
+                            1.0,
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [],
+            children: [
+                Node(
+                    1,
+                ),
+            ],
+            parent: None,
+            span: Span {
+                start: 152,
+                end: 158,
+            },
+        },
+        Node {
+            kind: "Row",
+            written_as: "Row",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "grow",
+                    Const(
+                        Real(
+                            1.0,
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [],
+            children: [
+                Node(
+                    2,
+                ),
+                Node(
+                    3,
+                ),
+            ],
+            parent: Some(
+                0,
+            ),
+            span: Span {
+                start: 218,
+                end: 221,
+            },
+        },
+        Node {
+            kind: "Viewport3D",
+            written_as: "Viewport3D",
+            id_name: Some(
+                "scene",
+            ),
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "grow",
+                    Const(
+                        Real(
+                            1.0,
+                        ),
+                    ),
+                ),
+                (
+                    "renderer",
+                    Const(
+                        Str(
+                            "game::Scene",
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [],
+            children: [],
+            parent: Some(
+                1,
+            ),
+            span: Span {
+                start: 240,
+                end: 250,
+            },
+        },
+        Node {
+            kind: "Column",
+            written_as: "Column",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "width",
+                    Const(
+                        Real(
+                            220.0,
+                        ),
+                    ),
+                ),
+                (
+                    "padding",
+                    Const(
+                        Real(
+                            12.0,
+                        ),
+                    ),
+                ),
+                (
+                    "spacing",
+                    Const(
+                        Real(
+                            8.0,
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [],
+            children: [
+                Node(
+                    4,
+                ),
+                Node(
+                    5,
+                ),
+                Node(
+                    6,
+                ),
+            ],
+            parent: Some(
+                1,
+            ),
+            span: Span {
+                start: 395,
+                end: 401,
+            },
+        },
+        Node {
+            kind: "Text",
+            written_as: "Text",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "text",
+                    Concat(
+                        [
+                            Const(
+                                Str(
+                                    "Speed ",
+                                ),
+                            ),
+                            Prop(
+                                0,
+                                "speed",
+                            ),
+                        ],
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [],
+            children: [],
+            parent: Some(
+                3,
+            ),
+            span: Span {
+                start: 462,
+                end: 466,
+            },
+        },
+        Node {
+            kind: "Slider",
+            written_as: "Slider",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "min",
+                    Const(
+                        Real(
+                            0.0,
+                        ),
+                    ),
+                ),
+                (
+                    "max",
+                    Const(
+                        Real(
+                            5.0,
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [
+                (
+                    "value",
+                    0,
+                    "speed",
+                ),
+            ],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [],
+            children: [],
+            parent: Some(
+                3,
+            ),
+            span: Span {
+                start: 513,
+                end: 519,
+            },
+        },
+        Node {
+            kind: "Canvas",
+            written_as: "Canvas",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "height",
+                    Const(
+                        Real(
+                            120.0,
+                        ),
+                    ),
+                ),
+                (
+                    "color",
+                    Const(
+                        Color(
+                            4294967295,
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [
+                Handler {
+                    signal: "draw",
+                    params: [],
+                    body: [
+                        Expr(
+                            Call(
+                                "stroke",
+                                [
+                                    Const(
+                                        Color(
+                                            627305471,
+                                        ),
+                                    ),
+                                    Const(
+                                        Real(
+                                            2.0,
+                                        ),
+                                    ),
+                                ],
+                            ),
+                        ),
+                        Expr(
+                            Call(
+                                "line",
+                                [
+                                    Const(
+                                        Real(
+                                            0.0,
+                                        ),
+                                    ),
+                                    Prop(
+                                        6,
+                                        "actualHeight",
+                                    ),
+                                    Prop(
+                                        6,
+                                        "actualWidth",
+                                    ),
+                                    Binary(
+                                        Mul,
+                                        Real,
+                                        Prop(
+                                            6,
+                                            "actualHeight",
+                                        ),
+                                        Binary(
+                                            Sub,
+                                            Real,
+                                            Const(
+                                                Real(
+                                                    1.0,
+                                                ),
+                                            ),
+                                            Binary(
+                                                Div,
+                                                Real,
+                                                Prop(
+                                                    0,
+                                                    "speed",
+                                                ),
+                                                Const(
+                                                    Real(
+                                                        5.0,
+                                                    ),
+                                                ),
+                                            ),
+                                        ),
+                                    ),
+                                ],
+                            ),
+                        ),
+                        Expr(
+                            Call(
+                                "fill",
+                                [
+                                    Const(
+                                        Color(
+                                            4185069311,
+                                        ),
+                                    ),
+                                ],
+                            ),
+                        ),
+                        Expr(
+                            Call(
+                                "circle",
+                                [
+                                    Binary(
+                                        Div,
+                                        Real,
+                                        Binary(
+                                            Mul,
+                                            Real,
+                                            Prop(
+                                                6,
+                                                "actualWidth",
+                                            ),
+                                            Prop(
+                                                0,
+                                                "speed",
+                                            ),
+                                        ),
+                                        Const(
+                                            Real(
+                                                5.0,
+                                            ),
+                                        ),
+                                    ),
+                                    Binary(
+                                        Mul,
+                                        Real,
+                                        Prop(
+                                            6,
+                                            "actualHeight",
+                                        ),
+                                        Binary(
+                                            Sub,
+                                            Real,
+                                            Const(
+                                                Real(
+                                                    1.0,
+                                                ),
+                                            ),
+                                            Binary(
+                                                Div,
+                                                Real,
+                                                Prop(
+                                                    0,
+                                                    "speed",
+                                                ),
+                                                Const(
+                                                    Real(
+                                                        5.0,
+                                                    ),
+                                                ),
+                                            ),
+                                        ),
+                                    ),
+                                    Const(
+                                        Real(
+                                            6.0,
+                                        ),
+                                    ),
+                                ],
+                            ),
+                        ),
+                    ],
+                },
+            ],
+            children: [],
+            parent: Some(
+                3,
+            ),
+            span: Span {
+                start: 635,
+                end: 641,
+            },
+        },
+    ],
+    root: 0,
+    themes: [],
+    stores: [],
+}

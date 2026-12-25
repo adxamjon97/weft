@@ -1,0 +1,50 @@
+Window {
+  width: 360
+  height: 220
+  background: #0f172a
+  Column {
+    padding: 18
+    spacing: 14
+    Text {
+      text: "clip: true — bolalarni kesish"
+      color: white
+      font.size: 16
+      font.bold: true
+    }
+    Row {
+      spacing: 16
+      Rectangle {
+        width: 120
+        height: 90
+        radius: 18
+        color: #1e293b
+        clip: true
+        Rectangle {
+          x: 40
+          y: 30
+          width: 120
+          height: 120
+          color: #3b82f6
+        }
+      }
+      Rectangle {
+        width: 120
+        height: 90
+        radius: 18
+        color: #1e293b
+        Rectangle {
+          x: 40
+          y: 30
+          width: 120
+          height: 120
+          color: #22c55e
+        }
+      }
+    }
+    Text {
+      text: "Chapda clip yoniq, o'ngda o'chiq"
+      color: #94a3b8
+      font.size: 12
+    }
+  }
+}

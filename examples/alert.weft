@@ -1,0 +1,34 @@
+@preview "Error"   { kind: "error",   title: "Something broke" }
+@preview "Warning" { kind: "warning", title: "Careful" }
+@preview "Success" { kind: "success", title: "Saved" }
+@preview "Info"    { kind: "info",    title: "Heads up" }
+component Alert: Rectangle {
+  property string kind: "info"
+  property string title: "Note"
+  radius: 10
+  padding: 14
+  width: 280
+  color: switch(kind) {
+    error:   #fef2f2
+    warning: #fffbeb
+    success: #f0fdf4
+    else:    #eff6ff
+  }
+  Text {
+    text: title
+    color: switch(kind) {
+      error:   #b91c1c
+      warning: #b45309
+      success: #15803d
+      else:    #1d4ed8
+    }
+  }
+}
+
+Window {
+  padding: 20
+  Alert {
+    kind: "success"
+    title: "Saved"
+  }
+}

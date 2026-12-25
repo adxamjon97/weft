@@ -1,0 +1,442 @@
+// The page scripts/live/test.mjs drives in a real browser.
+component Pick: Button {
+  signal picked(string what)
+  text: "pick"
+  onClicked: picked("it")
+}
+
+// Has state of its own: in a row of a list each has another.
+component Card: Rectangle {
+  property string name: ""
+  property bool open: name == "b"
+  property int hits: 0
+  property int beats: 0
+  property string note: ""
+  property int tab: 0
+  width: 300
+  onReady: note = "hi " + name
+  Column {
+    Row {
+      Button {
+        text: "card " + name
+        onClicked: {
+          open = !open
+          hits += 1
+        }
+      }
+      TextInput {
+        width: 60
+        placeholder: "note"
+        text <=> note
+      }
+      Checkbox {
+        id: tick
+      }
+      Text {
+        text: "<{name} {open} {hits} {note} {tick.checked} {tab} {beats > 0}>"
+      }
+    }
+    TabView {
+      currentIndex <=> tab
+      Tab {
+        title: "T0" + name
+        for k in range(2): Cell {
+          label: "{name}{k}"
+        }
+      }
+      Tab {
+        title: "T1" + name
+        Text {
+          text: "second " + name
+        }
+      }
+    }
+    Timer {
+      interval: 100
+      running: beats < 2
+      onTick(n): beats = n
+    }
+  }
+}
+
+component Cell: Button {
+  property string label: ""
+  property int n: 0
+  text: "{label}={n}"
+  onClicked: n += 1
+}
+
+component Line: Row {
+  property int n: 0
+  property bool open: false
+  Button {
+    text: "line {n}" + (open ? " open" : "")
+    onClicked: open = !open
+  }
+  TextInput {
+    width: 60
+  }
+  TextInput {
+    width: 60
+    text: "t{n}"
+  }
+}
+
+Window {
+  width: 600
+  height: 700
+  padding: 10
+  spacing: 6
+  property string log: ""
+  property string name: "ann"
+  property bool asked: false
+  property bool on: false
+  property bool shown: true
+  property list<string> rows: ["one", "two", "three"]
+  onShortcut(key): log = log + key + ";"
+
+  Text {
+    id: out
+    text: log
+  }
+  Text {
+    text: "a < b & " + name
+  }
+  TextInput {
+    text <=> name
+    onEdited(t): log = log + "e" + t + ";"
+    onAccepted(t): log = log + "ok " + t + ";"
+  }
+  TextInput {
+    id: free
+    placeholder: "free"
+  }
+  Text {
+    text: "free=" + free.text
+  }
+  Checkbox {
+    text: "on"
+    checked: on
+    onToggled(v): on = v
+  }
+  Text {
+    text: on ? "is on" : "is off"
+  }
+  Rectangle {
+    width: 80
+    height: 20
+    color: "#eeeeee"
+    onClicked: log = log + "rect;"
+  }
+  Button {
+    text: "off"
+    enabled: on
+    onClicked: log = log + "off?;"
+  }
+  Button {
+    text: "ask"
+    onClicked: asked = true
+  }
+  RadioButton {
+    id: r1
+    text: "r1"
+    checked: true
+  }
+  RadioButton {
+    id: r2
+    text: "r2"
+  }
+  Text {
+    text: "radio " + r1.checked + " " + r2.checked
+  }
+  ComboBox {
+    id: pick
+    options: ["x", "y"]
+    placeholder: "choose"
+    onActivated(i, t): log = log + "pick" + i + t + ";"
+  }
+  Slider {
+    id: s
+    onMoved(v): log = log + "moved;"
+  }
+  Column {
+    for r in rows: Rectangle {
+      width: 200
+      height: 20
+      enter: slide 200 easeOut
+      exit: fade 300
+      Button {
+        text: "del " + r
+        onClicked: rows = without(rows, r)
+      }
+    }
+  }
+  Button {
+    text: "again"
+    onClicked: rows = ["one", "two", "three"]
+  }
+  Rectangle {
+    width: on ? 200 : 100
+    height: 10
+    color: on ? "#ff0000" : "#0000ff"
+    animate color: 300
+  }
+  Dialog {
+    open: asked
+    Column {
+      TextInput {
+        placeholder: "in dialog"
+      }
+      Button {
+        text: "close"
+        onClicked: asked = false
+      }
+    }
+  }
+
+  // What elements write themselves. `twins` has two equal rows.
+  property list<string> twins: ["t", "t", "u"]
+  property real pos: 0
+  property int unset
+  property int after: unset + 2
+  property bool wide: false
+  Column {
+    x: 640
+    y: 0
+    width: 300
+    spacing: 4
+    for t, i in twins: Rectangle {
+      id: row
+      property string seen: (row.hovered ? " over" : "") + (cell.focused ? " typing " : " ")
+      height: 24
+      color: hovered ? "#00ff00" : "#ffffff"
+      onClicked: log = log + "row" + i + row.hovered + ";"
+      Row {
+        TextInput {
+          id: cell
+          width: 80
+        }
+        Text {
+          text: "[" + i + seen + cell.text + " " + row.width + "]"
+        }
+        Button {
+          text: "x" + i
+          onClicked: twins = without(twins, t)
+        }
+      }
+    }
+    Button {
+      id: big
+      text: big.pressed ? "down" : "up"
+      onClicked: wide = !wide
+    }
+    Rectangle {
+      id: half
+      width: wide ? 280 : 200
+      height: 10
+      color: "#123456"
+      opacity: wide ? 0.5 : 1
+      radius: wide ? 5 : 0
+      Rectangle {
+        width: half.width / 2
+        height: 5
+        color: "#ffffff"
+      }
+    }
+    Text {
+      text: "half " + half.width + " focus " + big.focused + " y " + round(list.scrollY) + "/" + round(pos)
+    }
+    ListView {
+      id: list
+      height: 60
+      rowHeight: 20
+      scrollY <=> pos
+      for n in range(50): Text {
+        text: "line " + n
+      }
+    }
+    ScrollView {
+      id: view
+      height: 40
+      scrollY: 30
+      Rectangle {
+        height: 200
+        color: "#dddddd"
+      }
+    }
+    Text {
+      text: "view " + round(view.scrollY)
+    }
+    Button {
+      text: "to top"
+      onClicked: {
+        pos = 0
+        view.scrollY = 1000
+      }
+    }
+    Pick {
+      onPicked(what): log = log + "picked " + what + unset + ";"
+    }
+    Text {
+      id: note
+      text: "note {after}"
+    }
+    Button {
+      text: "write"
+      onClicked: {
+        note.text = "written {after}"
+        after += 1
+      }
+    }
+  }
+
+  // State of rows, and a long list that writes only the rows in view.
+  property list<string> cards: ["a", "b", "c"]
+  property int lines: 1000
+  Column {
+    x: 960
+    y: 0
+    width: 330
+    for c in cards: Card {
+      name: c
+    }
+    Button {
+      text: "turn"
+      onClicked: cards = reversed(cards)
+    }
+    Button {
+      text: "drop a"
+      onClicked: cards = without(cards, "a")
+    }
+    Button {
+      text: "all cards"
+      onClicked: cards = ["a", "b", "c"]
+    }
+    ListView {
+      height: 120
+      rowHeight: 30
+      spacing: 2
+      for i in range(lines): Line {
+        n: i
+      }
+    }
+    Button {
+      text: "few lines"
+      onClicked: lines = 5
+    }
+  }
+
+  // Handlers of changed properties, the lines of a list and an open ComboBox.
+  property string news: ""
+  property int count: 0
+  property bool more: false
+  property list<string> names: ["n", "m"]
+  onCountChanged: {
+    news = news + "count" + count + ";"
+    if (count == 1) {
+      count = 2
+    }
+  }
+  Column {
+    x: 1310
+    y: 0
+    width: 330
+    Text {
+      text: "news " + news + " open " + size.open
+    }
+    Button {
+      text: "count"
+      onClicked: count = 1
+    }
+    Button {
+      text: "half"
+      onClicked: more = !more
+    }
+    Button {
+      text: "rename"
+      onClicked: names = ["n", "k"]
+    }
+    if more: Text {
+      text: "half " + count
+      onTextChanged: news = news + "half;"
+    }
+    TextInput {
+      id: said
+      onTextChanged: news = news + "said " + said.text + ";"
+    }
+    RadioButton {
+      text: "one"
+      group: "g"
+      checked: true
+      onToggled(v): news = news + "one " + v + ";"
+    }
+    RadioButton {
+      text: "two"
+      group: "g"
+      onToggled(v): news = news + "two " + v + ";"
+    }
+    ComboBox {
+      id: size
+      options: ["s", "l"]
+    }
+    ListView {
+      height: 60
+      spacing: 4
+      for n, i in names: Text {
+        text: n
+        onTextChanged: news = news + "row " + i + n + ";"
+      }
+    }
+    ListView {
+      height: 40
+      separators: more
+      Text {
+        text: "1"
+      }
+      Text {
+        text: "2"
+      }
+    }
+  }
+
+  // An editor of code: a mark on line 2, a breakpoint on line 3.
+  property int at: 1
+  Column {
+    x: 630
+    y: 560
+    Text {
+      text: "at " + at + ":" + code.column + " " + heard
+    }
+    CodeEditor {
+      id: code
+      width: 300
+      height: 120
+      text: "if a\n\tb();\nend\n// end"
+      line <=> at
+      breakpoints: ["3"]
+      marks: ["2:1:2:error"]
+      onGutterClicked(l): heard = "gutter " + l
+    }
+    Button {
+      text: "to 4"
+      onClicked: at = 4
+    }
+  }
+  property string heard: ""
+  property bool calm: false
+  animations: !calm
+  Button {
+    x: 630
+    y: 520
+    text: calm ? "calm" : "lively"
+    tooltip: calm ? "" : "less \"motion\" <now>"
+    onClicked: calm = !calm
+  }
+  if calm: Text {
+    x: 730
+    y: 520
+    text: "iii"
+    font.mono: true
+    enter: fade 5000
+  }
+}

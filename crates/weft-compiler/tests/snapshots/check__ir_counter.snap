@@ -1,0 +1,446 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: p
+---
+Program {
+    nodes: [
+        Node {
+            kind: "Window",
+            written_as: "Window",
+            id_name: Some(
+                "root",
+            ),
+            custom_props: [
+                CustomProp {
+                    name: "count",
+                    ty: Int,
+                    persist: false,
+                },
+            ],
+            custom_signals: [
+                CustomSignal {
+                    name: "reset",
+                    params: [],
+                },
+            ],
+            bindings: [
+                (
+                    "title",
+                    Const(
+                        Str(
+                            "Counter",
+                        ),
+                    ),
+                ),
+                (
+                    "width",
+                    Const(
+                        Real(
+                            320.0,
+                        ),
+                    ),
+                ),
+                (
+                    "height",
+                    Const(
+                        Real(
+                            200.0,
+                        ),
+                    ),
+                ),
+                (
+                    "align",
+                    Const(
+                        Enum(
+                            "center",
+                        ),
+                    ),
+                ),
+                (
+                    "count",
+                    Const(
+                        Int(
+                            0,
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [],
+            children: [
+                Node(
+                    1,
+                ),
+            ],
+            parent: None,
+            span: Span {
+                start: 104,
+                end: 110,
+            },
+        },
+        Node {
+            kind: "Column",
+            written_as: "Column",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "align",
+                    Const(
+                        Enum(
+                            "center",
+                        ),
+                    ),
+                ),
+                (
+                    "spacing",
+                    Const(
+                        Real(
+                            12.0,
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [],
+            children: [
+                Node(
+                    2,
+                ),
+                Node(
+                    3,
+                ),
+                If {
+                    cond: Binary(
+                        Gt,
+                        Int,
+                        Prop(
+                            0,
+                            "count",
+                        ),
+                        Const(
+                            Int(
+                                10,
+                            ),
+                        ),
+                    ),
+                    then: [
+                        Node(
+                            7,
+                        ),
+                    ],
+                    otherwise: [],
+                },
+            ],
+            parent: Some(
+                0,
+            ),
+            span: Span {
+                start: 404,
+                end: 410,
+            },
+        },
+        Node {
+            kind: "Text",
+            written_as: "Text",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "text",
+                    Concat(
+                        [
+                            Const(
+                                Str(
+                                    "Value: ",
+                                ),
+                            ),
+                            Prop(
+                                0,
+                                "count",
+                            ),
+                        ],
+                    ),
+                ),
+                (
+                    "font.size",
+                    Const(
+                        Real(
+                            20.0,
+                        ),
+                    ),
+                ),
+                (
+                    "color",
+                    Ternary(
+                        Binary(
+                            Lt,
+                            Int,
+                            Prop(
+                                0,
+                                "count",
+                            ),
+                            Const(
+                                Int(
+                                    0,
+                                ),
+                            ),
+                        ),
+                        Const(
+                            Color(
+                                3711120383,
+                            ),
+                        ),
+                        Const(
+                            Color(
+                                572662527,
+                            ),
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [],
+            children: [],
+            parent: Some(
+                1,
+            ),
+            span: Span {
+                start: 500,
+                end: 504,
+            },
+        },
+        Node {
+            kind: "Row",
+            written_as: "Row",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "spacing",
+                    Const(
+                        Real(
+                            8.0,
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [],
+            children: [
+                Node(
+                    4,
+                ),
+                Node(
+                    5,
+                ),
+                Node(
+                    6,
+                ),
+            ],
+            parent: Some(
+                1,
+            ),
+            span: Span {
+                start: 691,
+                end: 694,
+            },
+        },
+        Node {
+            kind: "Button",
+            written_as: "Button",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "text",
+                    Const(
+                        Str(
+                            "-",
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [
+                Handler {
+                    signal: "clicked",
+                    params: [],
+                    body: [
+                        Assign {
+                            node: 0,
+                            prop: "count",
+                            op: Sub,
+                            ty: Int,
+                            value: Const(
+                                Int(
+                                    1,
+                                ),
+                            ),
+                        },
+                    ],
+                },
+            ],
+            children: [],
+            parent: Some(
+                3,
+            ),
+            span: Span {
+                start: 720,
+                end: 726,
+            },
+        },
+        Node {
+            kind: "Button",
+            written_as: "Button",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "text",
+                    Const(
+                        Str(
+                            "+",
+                        ),
+                    ),
+                ),
+                (
+                    "primary",
+                    Const(
+                        Bool(
+                            true,
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [
+                Handler {
+                    signal: "clicked",
+                    params: [],
+                    body: [
+                        Assign {
+                            node: 0,
+                            prop: "count",
+                            op: Add,
+                            ty: Int,
+                            value: Const(
+                                Int(
+                                    1,
+                                ),
+                            ),
+                        },
+                    ],
+                },
+            ],
+            children: [],
+            parent: Some(
+                3,
+            ),
+            span: Span {
+                start: 791,
+                end: 797,
+            },
+        },
+        Node {
+            kind: "Button",
+            written_as: "Button",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "text",
+                    Const(
+                        Str(
+                            "0",
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [
+                Handler {
+                    signal: "clicked",
+                    params: [],
+                    body: [
+                        Expr(
+                            Emit(
+                                0,
+                                "reset",
+                                [],
+                            ),
+                        ),
+                    ],
+                },
+            ],
+            children: [],
+            parent: Some(
+                3,
+            ),
+            span: Span {
+                start: 884,
+                end: 890,
+            },
+        },
+        Node {
+            kind: "Text",
+            written_as: "Text",
+            id_name: None,
+            custom_props: [],
+            custom_signals: [],
+            bindings: [
+                (
+                    "text",
+                    Const(
+                        Str(
+                            "Big!",
+                        ),
+                    ),
+                ),
+            ],
+            two_way: [],
+            animations: [],
+            enter: None,
+            exit: None,
+            handlers: [],
+            children: [],
+            parent: Some(
+                1,
+            ),
+            span: Span {
+                start: 976,
+                end: 980,
+            },
+        },
+    ],
+    root: 0,
+    themes: [],
+    stores: [],
+}

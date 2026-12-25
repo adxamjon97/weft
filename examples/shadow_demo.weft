@@ -1,0 +1,45 @@
+// Drop shadows: shadow.color / shadow.blur / shadow.x / shadow.y.
+Window {
+  width: 420
+  height: 320
+  background: "#eef1f6"
+
+  Column {
+    padding: 30
+    spacing: 26
+
+    Rectangle {
+      width: 340
+      height: 80
+      radius: 16
+      color: "#ffffff"
+      shadow.color: "#1b2a4a40"
+      shadow.blur: 18
+      shadow.y: 8
+      Text {
+        text: "Soft card"
+        color: "#1b2a4a"
+        font.size: 20
+        padding: 28
+      }
+    }
+
+    Rectangle {
+      width: 340
+      height: 80
+      radius: 16
+      gradient.from: "#7873f5"
+      gradient.to: "#ff6ec4"
+      gradient.angle: 30
+      shadow.color: "#7873f566"
+      shadow.blur: 22
+      shadow.y: 12
+      Text {
+        text: "Gradient + glow"
+        color: "#ffffff"
+        font.size: 20
+        padding: 28
+      }
+    }
+  }
+}

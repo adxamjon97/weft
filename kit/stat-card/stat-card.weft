@@ -1,0 +1,47 @@
+/// A number with a label and a change compared to before.
+component StatCard: Rectangle {
+  /// What is measured.
+  property string label: "Revenue"
+  /// The number, as text.
+  property string value: "0"
+  /// Change, e.g. "+12%"; empty hides it.
+  property string change
+  /// Green when true, red when false.
+  property bool positive: true
+
+  color: theme.surface
+  border.color: theme.border
+  border.width: 1
+  radius: theme.radius
+  padding: 16
+  spacing: 4
+
+  Text {
+    text: label
+    color: theme.muted
+    font.size: 13
+  }
+  Row {
+    spacing: 8
+    align: end
+
+    Text {
+      text: value
+      font.size: 26
+      font.bold: true
+    }
+    if change != "": Text {
+      text: change
+      color: positive ? "#16a34a" : "#dc2626"
+      font.bold: true
+      margin: 4
+    }
+  }
+}
+
+preview StatCard {
+  width: 220
+  label: "Monthly revenue"
+  value: "$48,200"
+  change: "+12.5%"
+}

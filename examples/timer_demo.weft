@@ -1,0 +1,35 @@
+Window {
+  width: 300
+  height: 180
+  property int seconds: 0
+  property bool running: true
+
+  Timer {
+    interval: 1000
+    running: running
+    onTick(n): seconds = n
+  }
+
+  Column {
+    padding: 20
+    spacing: 14
+    Text {
+      text: "{seconds}s"
+    }
+    Text {
+      text: running ? "running" : "paused"
+      color: running ? "#16a34a" : "#9ca3af"
+    }
+    Row {
+      spacing: 8
+      Button {
+        text: running ? "Pause" : "Resume"
+        onClicked: running = !running
+      }
+      Button {
+        text: "Reset"
+        onClicked: seconds = 0
+      }
+    }
+  }
+}

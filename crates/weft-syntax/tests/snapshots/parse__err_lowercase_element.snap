@@ -1,0 +1,9 @@
+---
+source: crates/weft-syntax/tests/parse.rs
+expression: "err(\"Window {\\n    text { }\\n}\")"
+---
+error: element types start with an uppercase letter: `text`
+  --> test.weft:2:5
+  |
+2 |     text { }
+  |     ^^^^

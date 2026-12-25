@@ -1,0 +1,35 @@
+/// Input with a search icon and a button; Enter or the button sends `search`.
+component SearchBar: Row {
+  /// Grey text inside the empty input.
+  property string placeholder: "Search..."
+  /// The query text.
+  property string value
+  /// Button caption.
+  property string action: "Search"
+  /// Sent with the query on Enter or button click.
+  signal search(string query)
+
+  id: bar
+  spacing: 8
+  align: center
+
+  Icon {
+    name: "search"
+    color: theme.muted
+  }
+  TextInput {
+    grow: 1
+    text <=> value
+    placeholder: placeholder
+    onAccepted(text): bar.search(text)
+  }
+  Button {
+    text: action
+    primary: true
+    onClicked: bar.search(value)
+  }
+}
+
+preview SearchBar {
+  width: 360
+}

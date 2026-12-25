@@ -1,0 +1,24 @@
+name: Bug / Ошибка / Xato
+description: Something works wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Any language. A picture helps when the drawing is wrong.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to repeat it
+      description: The smallest `.weft` file that shows it, and the command.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version or commit, placeholder: weft --version }
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes: { label: System, options: [Windows, macOS, Linux Wayland, Linux X11, Web page] }
+    validations: { required: true }

@@ -1,0 +1,33 @@
+model User {
+  string name
+  int age
+  bool admin
+}
+
+Window {
+  width: 360
+  height: 200
+  property User src: {
+    name: "Ann", age: 30, admin: true
+  }
+  property string encoded: toJson(src)
+  property User back: fromJson(encoded)
+  Column {
+    padding: 14
+    spacing: 6
+    Text {
+      text: "encoded:"
+    }
+    Text {
+      text: encoded
+      color: "#6b7280"
+    }
+    Text {
+      text: "decoded: {back.name}, {back.age}"
+    }
+    Text {
+      text: back.admin ? "role: admin" : "role: user"
+      color: back.admin ? "#16a34a" : "#6b7280"
+    }
+  }
+}

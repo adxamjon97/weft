@@ -1,0 +1,9 @@
+---
+source: crates/weft-syntax/tests/parse.rs
+expression: "err(\"Window {\\n    width 100\\n}\")"
+---
+error: expected `:` after the property name, found number `100`
+  --> test.weft:2:11
+  |
+2 |     width 100
+  |           ^^^

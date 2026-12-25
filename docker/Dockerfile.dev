@@ -1,0 +1,17 @@
+# Weft + Rust toolchain: build Weft apps into native binaries inside the container.
+#   docker build -f docker/Dockerfile.dev -t weft-dev .
+#   docker run --rm -v "$PWD:/app" weft-dev cargo build --release
+
+FROM rust:1-alpine AS build
+RUN apk add --no-cache musl-dev
+WORKDIR /src
+COPY . .
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target \
+    cargo build --release --locked -p weft-ui-cli --no-default-features \
+    && strip target/release/weft && cp target/release/weft /weft
+
+FROM rust:1-slim
+COPY --from=build /weft /usr/local/bin/weft
+WORKDIR /app
+CMD ["weft", "--help"]

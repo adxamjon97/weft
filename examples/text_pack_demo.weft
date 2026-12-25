@@ -1,0 +1,54 @@
+// Text & string helpers: split, replace, substring, repeat, startsWith, ceil.
+Window {
+  width: 460
+  height: 300
+  background: "#0f1115"
+
+  property string raw: "weft,rust,qml,native"
+  property list<string> parts: split(raw, ",")
+  property string joined: join(parts, " | ")
+  property string shout: replace(upper("hello weft"), " ", " · ")
+  property string clipped: substring("abcdefghij", 0, 5)
+  property string bar: repeat("=", 10)
+  property bool starts: startsWith(raw, "weft")
+  property string edges: join([first(parts), last(parts)], " … ")
+
+  Column {
+    padding: 22
+    spacing: 12
+
+    Text {
+      text: shout
+      color: "#8be9fd"
+      font.size: 22
+    }
+    Text {
+      text: "split → {joined}"
+      color: "#f8f8f2"
+      font.size: 15
+    }
+    Text {
+      text: "substring(…,0,5) → {clipped}"
+      color: "#f1fa8c"
+      font.size: 15
+    }
+    Row {
+      spacing: 10
+      Text {
+        text: bar
+        color: "#50fa7b"
+        font.size: 15
+      }
+      Text {
+        text: "len {len(parts)} · {edges}"
+        color: "#bd93f9"
+        font.size: 15
+      }
+    }
+    Text {
+      text: "ceil(4.1) = {ceil(4.1)} · starts? {starts}"
+      color: "#ff79c6"
+      font.size: 15
+    }
+  }
+}

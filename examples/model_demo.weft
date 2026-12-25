@@ -1,0 +1,30 @@
+model User {
+  string name
+  int age
+  bool admin
+}
+
+Window {
+  width: 340
+  height: 200
+  property User u: {
+    name: "Ann", age: 30, admin: true
+  }
+  Column {
+    padding: 14
+    spacing: 6
+    Text {
+      text: "{u.name}, {u.age}"
+    }
+    Text {
+      text: u.admin ? "role: admin" : "role: user"
+      color: u.admin ? "#16a34a" : "#6b7280"
+    }
+    Button {
+      text: "birthday"
+      onClicked: u = {
+        name: u.name, age: u.age + 1, admin: u.admin
+      }
+    }
+  }
+}

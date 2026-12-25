@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Weft — архитектура</title>
+<style>
+ body{margin:0;background:#0f172a;color:#e2e8f0;font:14px/1.4 Inter,system-ui,sans-serif}
+ .wrap{padding:28px 32px;width:1280px}
+ h1{margin:0 0 4px;font-size:22px} .sub{color:#94a3b8;margin-bottom:22px}
+ .row{display:flex;gap:14px;align-items:stretch;margin-bottom:14px}
+ .box{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px 14px;flex:1}
+ .box b{display:block;font-size:15px;margin-bottom:4px}
+ .box span{color:#94a3b8;font-size:12.5px}
+ .src{border-color:#a78bfa}.front{border-color:#60a5fa}.back{border-color:#34d399}.rt{border-color:#f59e0b}.app{border-color:#f472b6}
+ .arrow{align-self:center;color:#64748b;font-size:22px;flex:0 0 auto}
+ .lane{color:#64748b;font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px}
+ .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+ .tag{display:inline-block;background:#0b1220;border:1px solid #334155;border-radius:6px;padding:1px 6px;margin:4px 4px 0 0;font-size:11.5px;color:#cbd5e1}
+</style></head><body><div class="wrap">
+<h1>Weft — декларативный UI для Rust</h1>
+<div class="sub">.weft (стиль QML) → компиляция в Rust → один маленький бинарь · при разработке — интерпретатор и hot reload</div>
+
+<div class="lane">Компилятор (во время сборки)</div>
+<div class="row">
+ <div class="box src"><b>Проект</b><span>main.weft, components/ (сам), import,<br>file("x.wgsl"), preview Card</span></div>
+ <div class="arrow">→</div>
+ <div class="box front"><b>project.rs</b><span>загрузка файлов, общая карта строк,<br>file() → текст, deps для hot reload</span></div>
+ <div class="arrow">→</div>
+ <div class="box front"><b>weft-syntax</b><span>лексер (English + русский), парсер, AST<br>ошибки: файл:строка:колонка</span></div>
+ <div class="arrow">→</div>
+ <div class="box front"><b>weft-compiler</b><span>типы, имена, компоненты,<br>области if/for → <b style="display:inline">IR</b></span></div>
+ <div class="arrow">→</div>
+ <div class="box back"><b>weft-codegen + weft-macros</b><span>IR → Rust: include_weft!, weft!<br>типизированный API: count(), set_count(), on_reset()</span></div>
+</div>
+
+<div class="lane">Разработка</div>
+<div class="row">
+ <div class="box back"><b>weft-interp</b><span>IR → живое дерево без сборки</span></div>
+ <div class="arrow">→</div>
+ <div class="box app"><b>weft run [--component]</b><span>hot reload .weft и .wgsl,<br>состояние сохраняется, ошибка — на экране</span></div>
+ <div class="box app"><b>weft check · fmt · render · gen · docs</b><span>проверка (--json), стиль 2 пробела,<br>PNG, Rust-код, сайт документации</span></div>
+ <div class="box app"><b>weft build --native · new</b><span>компактный нативный релиз через cargo<br>(opt-level z, LTO, strip; --no-svg); scaffold</span></div>
+ <div class="box app"><b>VS Code</b><span>подсветка, ошибки при наборе,<br>подсказки, ▶ Preview, ▶ Run test</span></div>
+</div>
+<div class="row">
+ <div class="box src"><b>kit/ — Weft Kit</b><span>14 готовых компонентов на theme.*,<br>weft add card → components/card/</span></div>
+ <div class="box app"><b>weft test</b><span>*.test.weft: click, type, expect,<br>snapshot → __snapshots__/</span></div>
+ <div class="box app"><b>weft mcp</b><span>AI-ассистенты: check, render, interact,<br>kit, test, schema, docs</span></div>
+ <div class="box app"><b>Docker · Nix</b><span>образ ≈7 МБ на scratch,<br>flake: default и headless</span></div>
+</div>
+<div class="row">
+ <div class="box src"><b>docs/guide/{uz,ru,en}</b><span>сайт на 3 языках: шаг за шагом (examples/tips),<br>язык, проект, инструменты, Studio, план</span></div>
+ <div class="box app" style="border-style:dashed"><b>Weft Studio (план 0.3–0.4)</b><span>среда на самом Weft: дерево проекта, холст,<br>инспектор, предпросмотры, панель ИИ (MCP)</span></div>
+ <div class="box back" style="border-style:dashed"><b>weft-web (план 0.3)</b><span>IR → HTML + CSS + JS, source map,<br>затем WASM-холст; статический экспорт экрана<br>уже есть: <code>weft build --web</code></span></div>
+</div>
+
+<div class="lane">weft-runtime (общий для релиза и hot reload)</div>
+<div class="grid">
+ <div class="box rt"><b>Реактивность</b><span>Prop&lt;T&gt;: привязки, зависимости, on…Changed, &lt;=&gt;</span></div>
+ <div class="box rt"><b>Раскладка</b><span>Row / Column / Grid / align / grow</span><br><span class="tag">taffy</span></div>
+ <div class="box rt"><b>Текст</b><span>шейпинг, перенос, курсор; Inter внутри</span><br><span class="tag">cosmic-text</span></div>
+ <div class="box rt"><b>Рисование CPU</b><span>скругления, рамки, картинки, SVG и иконки, Canvas; theme.* при рисовании</span><br><span class="tag">tiny-skia</span><span class="tag">resvg</span></div>
+ <div class="box rt"><b>Ввод</b><span>мышь, клавиатура, фокус, Tab, слайдер</span></div>
+ <div class="box rt"><b>Окно CPU</b><span>Windows / Linux X11+Wayland / macOS</span><br><span class="tag">winit</span><span class="tag">softbuffer</span></div>
+ <div class="box rt"><b>GPU (feature gpu)</b><span>Shader (WGSL), Viewport3D (свой 3D); без GPU — CPU</span><br><span class="tag">wgpu</span></div>
+ <div class="box rt"><b>Размер</b><span>CPU 4,56 МБ · GPU 7,4 МБ<br>egui 11,9 МБ · Qt 30+ МБ</span></div>
+</div>
+</div></body></html>

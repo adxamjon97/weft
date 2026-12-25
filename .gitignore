@@ -1,0 +1,5 @@
+/target
+*.snap.new
+/.weft-build/
+.weft-build/
+__pycache__/

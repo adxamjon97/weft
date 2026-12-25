@@ -1,0 +1,41 @@
+/// Titled section of a form; put fields inside.
+component FormGroup: Column {
+  /// Section heading.
+  property string title: "Section"
+  /// Grey text under the heading; empty hides it.
+  property string description
+
+  spacing: 12
+
+  Column {
+    spacing: 2
+
+    Text {
+      text: title
+      font.bold: true
+      font.size: 15
+    }
+    if description != "": Text {
+      text: description
+      color: theme.muted
+      font.size: 13
+    }
+  }
+  Rectangle {
+    height: 1
+    color: theme.border
+  }
+}
+
+preview FormGroup {
+  width: 320
+  title: "Profile"
+  description: "How others see you"
+
+  TextInput {
+    placeholder: "Full name"
+  }
+  TextInput {
+    placeholder: "City"
+  }
+}

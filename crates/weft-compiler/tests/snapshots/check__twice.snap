@@ -1,0 +1,9 @@
+---
+source: crates/weft-compiler/tests/check.rs
+expression: "err(\"Text { text: \\\"a\\\"; text: \\\"b\\\" }\")"
+---
+error: `text` is set twice
+  --> t.weft:1:19
+  |
+1 | Text { text: "a"; text: "b" }
+  |                   ^^^^^^^^^

@@ -1,0 +1,45 @@
+/// Text field with a label above and a hint or an error below.
+component Field: Column {
+  /// Label above the input.
+  property string label: "Label"
+  /// Grey text inside the empty input.
+  property string placeholder
+  /// The text; bind it with `value <=> email`.
+  property string value
+  /// Small grey text under the input.
+  property string hint
+  /// Error under the input (red); empty means no error.
+  property string error
+
+  spacing: 6
+
+  Text {
+    text: label
+    font.bold: true
+    font.size: 13
+  }
+  TextInput {
+    text <=> value
+    placeholder: placeholder
+  }
+  if error != "" {
+    Text {
+      text: error
+      color: "#dc2626"
+      font.size: 12
+    }
+  } else {
+    if hint != "": Text {
+      text: hint
+      color: theme.muted
+      font.size: 12
+    }
+  }
+}
+
+preview Field {
+  width: 280
+  label: "Email"
+  placeholder: "you@example.com"
+  hint: "We never share your email"
+}

@@ -1,0 +1,109 @@
+Window {
+  width: 360
+  height: 260
+  background: #0f172a
+  Column {
+    padding: 18
+    spacing: 10
+
+    property color brand: #3b82f6
+
+    Text {
+      text: "Rang funksiyalari"
+      color: white
+      font.size: 20
+      font.bold: true
+    }
+
+    Row {
+      spacing: 8
+      Rectangle {
+        width: 70
+        height: 44
+        radius: 8
+        color: darken(brand, 0.3)
+        Text {
+          text: "darken"
+          color: white
+          textAlign: "center"
+          font.size: 11
+        }
+      }
+      Rectangle {
+        width: 70
+        height: 44
+        radius: 8
+        color: brand
+        Text {
+          text: "asos"
+          color: white
+          textAlign: "center"
+          font.size: 11
+        }
+      }
+      Rectangle {
+        width: 70
+        height: 44
+        radius: 8
+        color: lighten(brand, 0.3)
+        Text {
+          text: "lighten"
+          color: white
+          textAlign: "center"
+          font.size: 11
+        }
+      }
+      Rectangle {
+        width: 70
+        height: 44
+        radius: 8
+        color: alpha(brand, 0.4)
+        Text {
+          text: "alpha"
+          color: white
+          textAlign: "center"
+          font.size: 11
+        }
+      }
+    }
+
+    Text {
+      text: "mix(#3b82f6, #ef4444, t) — gradient pog'onalari:"
+      color: #cbd5e1
+      font.size: 12
+    }
+    Row {
+      spacing: 4
+      Rectangle {
+        width: 48
+        height: 28
+        radius: 4
+        color: mix(#3b82f6, #ef4444, 0.0)
+      }
+      Rectangle {
+        width: 48
+        height: 28
+        radius: 4
+        color: mix(#3b82f6, #ef4444, 0.25)
+      }
+      Rectangle {
+        width: 48
+        height: 28
+        radius: 4
+        color: mix(#3b82f6, #ef4444, 0.5)
+      }
+      Rectangle {
+        width: 48
+        height: 28
+        radius: 4
+        color: mix(#3b82f6, #ef4444, 0.75)
+      }
+      Rectangle {
+        width: 48
+        height: 28
+        radius: 4
+        color: mix(#3b82f6, #ef4444, 1.0)
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+Window {
+  width: 340
+  height: 240
+  property string page: "home"
+  Navigator {
+    route: page
+    Screen {
+      name: "home"
+      Column {
+        padding: 18
+        spacing: 12
+        Text {
+          text: "Home"
+        }
+        Button {
+          text: "Open settings"
+          onClicked: page = "settings"
+        }
+      }
+    }
+    Screen {
+      name: "settings"
+      Column {
+        padding: 18
+        spacing: 12
+        Text {
+          text: "Settings"
+        }
+        Button {
+          text: "Back"
+          onClicked: page = "home"
+        }
+      }
+    }
+  }
+}

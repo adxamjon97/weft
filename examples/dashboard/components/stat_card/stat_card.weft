@@ -1,0 +1,31 @@
+// One component per folder (GetX style): stat_card.weft is the UI.
+// stat_card.logic.weft and stat_card.style.weft will sit next to it (0.3).
+component StatCard: Rectangle {
+  property string label
+  property string value
+  property color accent: "#2563eb"
+
+  grow: 1
+  radius: 10
+  padding: 14
+  spacing: 4
+  color: "#ffffff"
+
+  Text {
+    text: label
+    color: "#6b7280"
+  }
+  Text {
+    text: value
+    font.size: 24
+    font.bold: true
+    color: accent
+  }
+}
+
+// Sample data for the preview: weft run main.weft --component StatCard
+preview StatCard {
+  label: "Visits"
+  value: "1280"
+  width: 220
+}

@@ -1,0 +1,36 @@
+Window {
+  width: 420
+  height: 260
+  background: #0f172a
+  Column {
+    padding: 20
+    spacing: 16
+    Text {
+      text: "Tipografiya"
+      color: white
+      font.size: 22
+      font.bold: true
+    }
+
+    Text {
+      text: "Oddiy qator oralig'i (default)"
+      color: #cbd5e1
+      font.size: 14
+    }
+    Text {
+      text: "Keng harf oralig'i"
+      color: #38bdf8
+      font.size: 14
+      font.letterSpacing: 4
+    }
+
+    Text {
+      text: "Keng qator oralig'i bilan ko'p qatorli matn. Bu matn o'ralib, qatorlar orasida ko'proq joy qoldiradi."
+      color: #e2e8f0
+      font.size: 14
+      wrap: true
+      font.lineHeight: 26
+      width: 360
+    }
+  }
+}
