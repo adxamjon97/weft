@@ -6,7 +6,7 @@ Window {
     padding: 16
     spacing: 12
     Text {
-      text: "wrap: true — teglar yangi qatorga o'tadi"
+      text: "wrap: true — teglar yangi qatorga ötadi"
       color: white
       font.size: 14
     }

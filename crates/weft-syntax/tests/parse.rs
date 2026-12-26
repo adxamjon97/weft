@@ -132,3 +132,28 @@ fn errors_are_located() {
     insta::assert_snapshot!("err_assign_literal", err("Button { onClicked: 1 = 2 }"));
     insta::assert_snapshot!("err_unicode_col", err("Text { text: \"Салом\" width: 1 }"));
 }
+
+/// The first mistakes of a newcomer: the message points at the cause and says what to write.
+#[test]
+fn errors_help() {
+    let at = |src: &str| {
+        let e = parse(src).unwrap_err();
+        (src[e.span.start as usize..e.span.end as usize].to_string(), e.message)
+    };
+    let unclosed = "this block is never closed; add `}`".to_string();
+    assert_eq!(at("Window {\n  Row {\n    Text {}\n}\n"), ("Row {".into(), unclosed.clone()));
+    assert_eq!(at("Window {\n  Row {\n    Text {}\n  }\n"), ("Window {".into(), unclosed.clone()));
+    assert_eq!(at("Окно Начало\n  Строка Начало\nКонец\n"), ("Строка Начало".into(), unclosed));
+    assert_eq!(at("Window {\n}\n}\n"), ("}".into(), "every block is closed already; remove the extra `}`".into()));
+    assert!(at("Window { title: 'a' }").1.ends_with("; a string is written in double quotes"));
+}
+
+#[test]
+fn odd_input_is_an_error_with_a_place() {
+    let e = err(&format!("Row {{ width: {}.0 }}", "9".repeat(400)));
+    assert!(e.contains("number is too large"), "{e}");
+    assert!(err("Row { color: #6366f1width }").contains("color must be"));
+    let e = err(&format!("Row {{ property {}int{} a }}", "list<".repeat(50_000), ">".repeat(50_000)));
+    assert!(e.contains("levels deep"), "{}", &e[..200]);
+    assert!(parse("\u{feff}Row {}").is_ok());
+}

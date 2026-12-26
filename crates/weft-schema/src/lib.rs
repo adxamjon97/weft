@@ -146,6 +146,9 @@ pub const COMMON: &[Prop] = &[
     out("actualHeight", Ty::Real, D::Real(0.0)),
 ];
 
+/// What a screen reader calls the element. Without it: its text, `tooltip` or `placeholder`.
+const NAME: Prop = p("accessibleName", Ty::String, D::Str(""));
+
 const CONTAINER: &[Prop] = &[
     p("spacing", Ty::Real, D::Real(0.0)),
     p("align", Ty::Enum(ALIGN), D::Enum("stretch")),
@@ -189,6 +192,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "Rectangle",
         props: props![
+            NAME,
             p("color", Ty::Color, D::Color(0x00000000)),
             p("radius", Ty::Real, D::Real(0.0)),
             // Per-corner radii. A corner left at -1 inherits the uniform `radius`.
@@ -237,6 +241,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "Dialog",
         props: props![
+            NAME,
             p("open", Ty::Bool, D::Bool(false)),
             p("scrim", Ty::Color, D::Color(0x00000099)),
             p("spacing", Ty::Real, D::Real(0.0)),
@@ -296,6 +301,8 @@ pub const ELEMENTS: &[ElementDef] = &[
             p("textAlign", Ty::Enum(TEXT_ALIGN), D::Enum("start")),
             p("wrap", Ty::Bool, D::Bool(false)),
             p("maxLines", Ty::Int, D::Int(0)),
+            // The reader selects the text with the mouse and copies it.
+            p("selectable", Ty::Bool, D::Bool(false)),
         ],
         signals: &[],
         layout: Layout::Leaf,
@@ -304,6 +311,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "Button",
         props: props![
+            NAME,
             p("text", Ty::String, D::Str("")),
             p("primary", Ty::Bool, D::Bool(false)),
             // Only the text: the background and the outline are those of what is behind.
@@ -317,6 +325,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "TextInput",
         props: props![
+            NAME,
             out("text", Ty::String, D::Str("")),
             p("placeholder", Ty::String, D::Str("")),
             // As in `Button`; the outline still shows the keyboard focus.
@@ -331,7 +340,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     },
     ElementDef {
         name: "Checkbox",
-        props: props![out("checked", Ty::Bool, D::Bool(false)), p("text", Ty::String, D::Str(""))],
+        props: props![NAME, out("checked", Ty::Bool, D::Bool(false)), p("text", Ty::String, D::Str(""))],
         signals: &[Signal { name: "toggled", params: &[("checked", Ty::Bool)] }],
         layout: Layout::Leaf,
         gpu: false,
@@ -339,6 +348,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "Slider",
         props: props![
+            NAME,
             out("value", Ty::Real, D::Real(0.0)),
             p("min", Ty::Real, D::Real(0.0)),
             p("max", Ty::Real, D::Real(1.0)),
@@ -349,7 +359,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     },
     ElementDef {
         name: "TextArea",
-        props: props![out("text", Ty::String, D::Str("")), p("placeholder", Ty::String, D::Str("")),],
+        props: props![NAME, out("text", Ty::String, D::Str("")), p("placeholder", Ty::String, D::Str("")),],
         signals: &[Signal { name: "edited", params: &[("text", Ty::String)] }],
         layout: Layout::Leaf,
         gpu: false,
@@ -357,6 +367,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "ComboBox",
         props: props![
+            NAME,
             p("options", Ty::StringList, D::Auto),
             out("currentIndex", Ty::Int, D::Int(-1)),
             out("currentText", Ty::String, D::Str("")),
@@ -370,6 +381,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "RadioButton",
         props: props![
+            NAME,
             out("checked", Ty::Bool, D::Bool(false)),
             p("text", Ty::String, D::Str("")),
             // Radio buttons with the same group (or, without one, the same parent) exclude each other.
@@ -381,7 +393,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     },
     ElementDef {
         name: "Switch",
-        props: props![out("checked", Ty::Bool, D::Bool(false)), p("text", Ty::String, D::Str(""))],
+        props: props![NAME, out("checked", Ty::Bool, D::Bool(false)), p("text", Ty::String, D::Str(""))],
         signals: &[Signal { name: "toggled", params: &[("checked", Ty::Bool)] }],
         layout: Layout::Leaf,
         gpu: false,
@@ -389,6 +401,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "ProgressBar",
         props: props![
+            NAME,
             p("value", Ty::Real, D::Real(0.0)),
             p("min", Ty::Real, D::Real(0.0)),
             p("max", Ty::Real, D::Real(1.0)),
@@ -412,6 +425,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "ListView",
         props: props![
+            NAME,
             out("scrollY", Ty::Real, D::Real(0.0)),
             p("spacing", Ty::Real, D::Real(0.0)),
             p("align", Ty::Enum(ALIGN), D::Enum("stretch")),
@@ -428,7 +442,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     },
     ElementDef {
         name: "TabView",
-        props: props![out("currentIndex", Ty::Int, D::Int(0))],
+        props: props![NAME, out("currentIndex", Ty::Int, D::Int(0))],
         signals: &[Signal { name: "changed", params: &[("index", Ty::Int)] }],
         layout: Layout::Column,
         gpu: false,
@@ -542,6 +556,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "Image",
         props: props![
+            NAME,
             p("source", Ty::String, D::Str("")),
             p("fit", Ty::Enum(FIT), D::Enum("contain")),
             // Rounded thumbnail. `radius` rounds all corners; the per-corner props override it
@@ -559,6 +574,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "Svg",
         props: props![
+            NAME,
             // A .svg file, or SVG text that starts with `<svg`.
             p("source", Ty::String, D::Str("")),
             p("fit", Ty::Enum(FIT), D::Enum("contain")),
@@ -572,6 +588,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "Icon",
         props: props![
+            NAME,
             p("name", Ty::String, D::Str("")),
             p("size", Ty::Real, D::Real(20.0)),
             p("color", Ty::Color, D::Color(0x1f2328ff)),
@@ -583,6 +600,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "CodeEditor",
         props: props![
+            NAME,
             out("text", Ty::String, D::Str("")),
             // A name given to `set_highlighter` in Rust.
             p("language", Ty::String, D::Str("")),
@@ -624,7 +642,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     },
     ElementDef {
         name: "Canvas",
-        props: props![p("color", Ty::Color, D::Color(0x00000000))],
+        props: props![NAME, p("color", Ty::Color, D::Color(0x00000000))],
         signals: &[Signal { name: "draw", params: &[] }],
         layout: Layout::Leaf,
         gpu: false,
@@ -632,6 +650,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     ElementDef {
         name: "Shader",
         props: props![
+            NAME,
             p("source", Ty::String, D::Str("")),
             p("animate", Ty::Bool, D::Bool(true)),
             p("p1", Ty::Real, D::Real(0.0)),
@@ -645,7 +664,7 @@ pub const ELEMENTS: &[ElementDef] = &[
     },
     ElementDef {
         name: "Viewport3D",
-        props: props![p("renderer", Ty::String, D::Str(""))],
+        props: props![NAME, p("renderer", Ty::String, D::Str(""))],
         signals: &[],
         layout: Layout::Leaf,
         gpu: true,

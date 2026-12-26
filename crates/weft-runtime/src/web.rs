@@ -173,8 +173,13 @@ fn emit(n: &NodeRc, t: &Theme, parent_opacity: f32, z: i32, tip: &str, out: &mut
             } else {
                 String::new()
             };
+            let pick = if n.get("selectable").as_bool() {
+                "-webkit-user-select:text;user-select:text;cursor:text;"
+            } else {
+                ""
+            };
             out.push_str(&format!(
-                "<div class=\"weft-t\" style=\"{base};color:{color};font-size:{fs}px;{weight}{spacing}{line}{clamp}justify-content:{align};white-space:pre-wrap\">{}</div>\n",
+                "<div class=\"weft-t\" style=\"{base};color:{color};font-size:{fs}px;{weight}{spacing}{line}{clamp}{pick}justify-content:{align};white-space:pre-wrap\">{}</div>\n",
                 esc(&n.text("text")),
                 weight = font_weight(n),
             ));
@@ -438,10 +443,23 @@ fn emit(n: &NodeRc, t: &Theme, parent_opacity: f32, z: i32, tip: &str, out: &mut
         }
     }
 
-    if !tip.is_empty()
-        && let Some(i) = out[start..].find(' ')
-    {
-        out.insert_str(start + i, &format!(" title=\"{}\"", esc(tip).replace('"', "&quot;")));
+    let mut attrs = String::new();
+    if !tip.is_empty() {
+        attrs.push_str(&format!(" title=\"{}\"", esc(tip).replace('"', "&quot;")));
+    }
+    let name = n.get("accessibleName").to_string();
+    if !name.is_empty() {
+        // A screen reader passes by the name of a box without a role.
+        let role = match n.kind() {
+            "Image" | "Svg" | "Icon" | "Canvas" | "Shader" | "Viewport3D" => "img",
+            "Button" => "button",
+            "Dialog" => "dialog",
+            _ => "group",
+        };
+        attrs.push_str(&format!(" role=\"{role}\" aria-label=\"{}\"", esc(&name).replace('"', "&quot;")));
+    }
+    if let Some(i) = out[start..].find(' ') {
+        out.insert_str(start + i, &attrs);
     }
 
     // A Dialog lifts its whole subtree above the page so the overlay sits on top.
@@ -494,5 +512,15 @@ mod tests {
     #[test]
     fn escapes_markup() {
         assert_eq!(esc("a<b>&c"), "a&lt;b&gt;&amp;c");
+    }
+
+    #[test]
+    fn a_name_for_screen_readers() {
+        let n = crate::Node::new(weft_schema::element("Icon").unwrap(), "Icon");
+        n.set("name", "check");
+        assert!(!to_html(&n, 50.0, 50.0).contains("role="));
+        n.set("accessibleName", "\"Done\" & sent");
+        let page = to_html(&n, 50.0, 50.0);
+        assert!(page.contains("<div role=\"img\" aria-label=\"&quot;Done&quot; &amp; sent\" style="), "{page}");
     }
 }

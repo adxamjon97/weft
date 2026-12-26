@@ -17,7 +17,7 @@ Window {
       font.size: 40
     }
     Text {
-      text: "Bitta til — barcha platforma"
+      text: "Bitta til — barça platforma"
       color: "#d7d0ea"
       font.size: 18
     }
@@ -31,7 +31,7 @@ Window {
       shadow.blur: 16
       shadow.y: 6
       Text {
-        text: "Boshlash"
+        text: "Boşlaş"
         color: "#2b5876"
         font.size: 17
         padding: 13

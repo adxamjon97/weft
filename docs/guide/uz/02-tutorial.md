@@ -15,7 +15,7 @@ mkdir tips && cd tips
 weft run main.weft
 ```
 
-`main.weft` ga oyna yozib saqlang. Köriniş özi yangilanadi:
+`main.weft` hali yöq, köriniş ham şuni aytadi. Faylga oyna yozib saqlang, köriniş özi yangilanadi:
 
 ```weft
 Window {
@@ -61,7 +61,7 @@ Window {
 
 ### 3. Işlovçilar
 
-Tugmalar holatni `onClicked` da özgartiradi:
+Tugmalar holatni `onClicked` da özgartiradi. Bu qatorni `Column` içiga, `Slider` ostiga qöşing:
 
 ```weft
 Row {
@@ -260,15 +260,15 @@ test result: ok. 2 passed; 0 failed
 
 ### 9. Rusça yoki özbekça
 
-Öşa dasturni boşqa tilda yoziş mumkin. `weft fmt --lang ru .` fayllarni rusçaga ögiradi (`Окно Начало … Конец`), `--lang en` — orqaga. Sizning nomlaringiz va satrlaringiz özgarmaydi. Qarang: [Til](03-language.md).
+Öşa dasturni boşqa tilda yoziş mumkin. `weft fmt --lang ru .` fayllarni rusçaga ögiradi (`Окно Начало … Конец`), `--lang en` — orqaga. Sizning nomlaringiz va satrlaringiz özgarmaydi. Qarang: [Til](03-language.md#inglizça-rusça-va-özbekça).
 
 ### 10. Dastur
 
-`weft render main.weft -o tips.png` oynani rasmga çizadi. `weft build --native main.weft -o tips` şu fayl va u işlatadigan hamma narsadan dastur yasaydi: bitta kiçik bajariladigan fayl (Rust örnatilgan bölişi kerak). Rustda öz kodingizni qöşiş uçun fayllarni Rust loyihasiga ulang (qarang: [Rust](08-rust.md)).
+`weft render main.weft -o tips.png` oynani rasmga çizadi. `weft build --native main.weft -o tips` şu fayl va u işlatadigan hamma narsadan dastur yasaydi: bitta kiçik bajariladigan fayl (Rust örnatilgan bölişi kerak; birinçi relizgaça `WEFT_PATH` Weft papkasi qayerdaligini aytadi, qarang: [Boşlaş](01-start.md#rustdagi-dastur)). Rustda öz kodingizni qöşiş uçun fayllarni Rust loyihasiga ulang (qarang: [Rust](08-rust.md)).
 
 ### 11. AI yordamçi bilan
 
-`weft mcp` yordamçiga sizdagi asboblarning özini beradi: tekşiriş, çiziş, bosiş, testlar va Kit komponentlari. Bir marta ulang (`claude mcp add weft -- weft mcp`) va oddiy sözlar bilan sörang: «valyuta almaştirgiçi va unga test qöş». Qarang: [Asboblar](05-tools.md).
+`weft mcp` yordamçiga sizdagi asboblarning özini beradi: tekşiriş, çiziş, bosiş, testlar va Kit komponentlari. Bir marta ulang (`claude mcp add weft -- weft mcp`) va oddiy sözlar bilan sörang: «valyuta almaştirgiçi va unga test qöş». Qarang: [Vositalar](05-tools.md#ai-yordamçilar-mcp).
 
 ## Ikkinçi qism: muhit
 

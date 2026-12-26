@@ -67,7 +67,7 @@ fn tools() -> J {
             "inputSchema": {"type": "object", "properties": {
                 "name": {"type": "string", "description": "Kit folder or component name, e.g. card or MediaCard"},
                 "project": {"type": "string", "description": "Project folder to copy the component into"},
-                "lang": {"type": "string", "enum": ["en", "ru"], "description": "Write the copied code in English (default) or Russian; without it, the language of the project's main.weft"}
+                "lang": {"type": "string", "enum": ["en", "ru", "uz"], "description": "Write the copied code in English (default), Russian or Uzbek; without it, the language of the project's main.weft"}
             }}
         },
         {
@@ -81,8 +81,8 @@ fn tools() -> J {
         },
         {
             "name": "fmt",
-            "description": "Format .weft source in the house style (2 spaces, one member per line). Pass `text` to get it back formatted, or `path` to rewrite the file. `lang`: rewrite the code in English or Russian (Weft has both: `Button { text: \"Ok\"; onClicked: ... }` = `Кнопка { текст: \"Ok\"; приНажатии: ... }`).",
-            "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}, "text": {"type": "string"}, "lang": {"type": "string", "enum": ["en", "ru"]}}}
+            "description": "Format .weft source in the house style (2 spaces, one member per line). Pass `text` to get it back formatted, or `path` to rewrite the file. `lang`: rewrite the code in English, Russian or Uzbek (Weft has all three: `Button { text: \"Ok\"; onClicked: ... }` = `Кнопка { текст: \"Ok\"; приНажатии: ... }`).",
+            "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}, "text": {"type": "string"}, "lang": {"type": "string", "enum": ["en", "ru", "uz"]}}}
         },
         {
             "name": "schema",
@@ -96,7 +96,7 @@ fn tools() -> J {
         },
         {
             "name": "docs",
-            "description": "Weft documentation in Markdown. Topics: overview, start, tutorial, language, project, tools, studio, rust, roadmap; without a topic: the list.",
+            "description": "Weft documentation in Markdown. Topics: overview, start, tutorial, language, project, tools, web, studio, rust, roadmap; without a topic: the list.",
             "inputSchema": {"type": "object", "properties": {"topic": {"type": "string"}}}
         }
     ])
@@ -106,8 +106,9 @@ fn tools() -> J {
 pub fn serve() {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout();
-    for line in stdin.lock().lines() {
+    for line in stdin.lock().split(b'\n') {
         let Ok(line) = line else { break };
+        let line = String::from_utf8_lossy(&line);
         if line.trim().is_empty() {
             continue;
         }
@@ -480,6 +481,50 @@ mod tests {
         let r = call("test", &json!({"path": dir}));
         assert_eq!(r["isError"], false, "{}", text(&r));
         assert!(text(&r).contains("\"failed\":0"));
+    }
+
+    #[test]
+    fn odd_arguments_are_no_harm() {
+        let odd = [
+            json!(null),
+            json!(-1),
+            json!(1e300),
+            json!(0),
+            json!(""),
+            json!("ş\u{0}"),
+            json!([]),
+            json!([{}]),
+            json!({"set": 1}),
+        ];
+        for scale in [-1.0, 0.0, 1e-300, 1e300] {
+            let a = json!({"path": counter(), "text": "Window {}", "width": 9, "height": 1e-9, "scale": scale});
+            assert_eq!(call("render", &a)["isError"], false);
+        }
+        for tool in ["check", "render", "kit", "test", "fmt", "schema", "components", "docs", "", "x"] {
+            for v in &odd {
+                call(tool, v);
+                call(tool, &json!({"path": v, "text": v, "name": v, "topic": v, "lang": v}));
+                call(
+                    tool,
+                    &json!({"path": counter(), "text": "Window { width: 20; height: 20 }", "width": v, "height": 20, "theme": v}),
+                );
+            }
+        }
+        for v in &odd {
+            let actions = [
+                json!({"click": v}),
+                json!({"key": v}),
+                json!({"type": v}),
+                json!({"scroll": "x", "dy": v}),
+                json!({"set": v}),
+                json!({"set": {"prop": "width", "value": v}}),
+                json!({"set": {"prop": "title", "value": v}}),
+            ];
+            for act in actions {
+                let text = "Window { width: 20; height: 20; Text { text: \"x\" } }";
+                call("interact", &json!({"path": counter(), "text": text, "actions": [act], "read": [v]}));
+            }
+        }
     }
 
     #[test]

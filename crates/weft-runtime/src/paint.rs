@@ -205,12 +205,13 @@ impl Painter<'_> {
     fn record(&mut self, r: Rect, grow: f32, what: impl Hash) -> bool {
         let Some(ops) = self.ops.as_mut() else { return false };
         let s = self.scale;
+        let whole = |v: f32| v.clamp(-1e9, 1e9) as i32;
         // One pixel more on each side for antialiasing.
         let area = |r: Rect, grow: f32| Area {
-            x0: ((r.x - grow) * s).floor() as i32 - 1,
-            y0: ((r.y - grow) * s).floor() as i32 - 1,
-            x1: ((r.x + r.w + grow) * s).ceil() as i32 + 1,
-            y1: ((r.y + r.h + grow) * s).ceil() as i32 + 1,
+            x0: whole(((r.x - grow) * s).floor()) - 1,
+            y0: whole(((r.y - grow) * s).floor()) - 1,
+            x1: whole(((r.x + r.w + grow) * s).ceil()) + 1,
+            y1: whole(((r.y + r.h + grow) * s).ceil()) + 1,
         };
         let mut a = area(r, grow);
         if let Some(c) = self.clip {
@@ -855,14 +856,14 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
             let stops = gradient_stops(n);
             let grad_from = n.anim_value("gradient.from").as_color();
             if stops.len() >= 2 {
-                p.fill_gradient_stops(r, 0.0, &stops, n.anim_value("gradient.angle").as_real() as f32, opacity);
+                p.fill_gradient_stops(r, 0.0, &stops, n.anim_value("gradient.angle").as_px(), opacity);
             } else if grad_from & 0xff != 0 {
                 p.fill_gradient(
                     r,
                     0.0,
                     grad_from,
                     n.anim_value("gradient.to").as_color(),
-                    n.anim_value("gradient.angle").as_real() as f32,
+                    n.anim_value("gradient.angle").as_px(),
                     opacity,
                 );
             } else {
@@ -875,10 +876,10 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
             }
         }
         "Rectangle" => {
-            let radius = n.anim_value("radius").as_real() as f32;
+            let radius = n.anim_value("radius").as_px();
             // Per-corner radii; a corner left at its -1 sentinel inherits the uniform `radius`.
             let corner = |name: &str| {
-                let v = n.get(name).as_real() as f32;
+                let v = n.get(name).as_px();
                 if v < 0.0 { radius } else { v }
             };
             let corners = [
@@ -895,14 +896,14 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
             let stops = gradient_stops(n);
             let grad_from = n.anim_value("gradient.from").as_color();
             if stops.len() >= 2 {
-                p.fill_gradient_stops(r, radius, &stops, n.anim_value("gradient.angle").as_real() as f32, opacity);
+                p.fill_gradient_stops(r, radius, &stops, n.anim_value("gradient.angle").as_px(), opacity);
             } else if grad_from & 0xff != 0 {
                 p.fill_gradient(
                     r,
                     radius,
                     grad_from,
                     n.anim_value("gradient.to").as_color(),
-                    n.anim_value("gradient.angle").as_real() as f32,
+                    n.anim_value("gradient.angle").as_px(),
                     opacity,
                 );
             } else if per_corner {
@@ -911,7 +912,7 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
                 p.fill_rect(r, radius, n.anim_value("color").as_color(), opacity);
             }
             let border_color = n.anim_value("border.color").as_color();
-            let border_width = n.anim_value("border.width").as_real() as f32;
+            let border_width = n.anim_value("border.width").as_px();
             for look in shadows.iter().filter(|l| l.inset) {
                 // Inside the border.
                 let b = border_width.max(0.0);
@@ -921,7 +922,7 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
             // Per-side border widths (default -1 = inherit `border.width`). When any side differs
             // the border is drawn as individual edges (square; ignores radius).
             let side = |name: &str| {
-                let v = n.get(name).as_real() as f32;
+                let v = n.get(name).as_px();
                 if v < 0.0 { border_width } else { v }
             };
             let sides = [side("border.top"), side("border.right"), side("border.bottom"), side("border.left")];
@@ -947,23 +948,9 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
         }
         "Divider" => p.fill_rect(r, 0.0, themed(n.color("color"), 0x00000000, t.border), opacity),
         "Text" => {
-            // Inset by the element's padding so text does not hug the top-left corner when the
-            // author adds padding (taffy grows the box by the padding; the glyphs must follow).
-            let pad = n.get("padding").as_real() as f32;
-            let inner_w = (r.w - 2.0 * pad).max(0.0);
-            let width = Some(inner_w);
-            let (tw, th) = {
-                let mut st = n.state.borrow_mut();
-                text::measure(text::layout(&mut st.text_cache, text_key(n, width)))
-            };
-            let x = match n.get("textAlign").as_str() {
-                "center" => r.x + pad + (inner_w - tw) / 2.0,
-                "end" => r.x + r.w - pad - tw,
-                _ => r.x + pad,
-            };
-            // Center vertically in whatever height the box was given (padding or an explicit height).
-            let y = r.y + ((r.h - th) / 2.0).max(pad);
-            p.text(n, x, y, width, themed(n.anim_value("color").as_color(), DEFAULT_TEXT, t.text), opacity);
+            let (x, y, width) = label_place(n);
+            paint_selection(p, n, (x, y), width, opacity);
+            p.text(n, x, y, Some(width), themed(n.anim_value("color").as_color(), DEFAULT_TEXT, t.text), opacity);
         }
         "Button" => {
             let primary = n.get("primary").as_bool();
@@ -1010,27 +997,10 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
             if !focused {
                 n.state.borrow_mut().text_left = 0.0;
             }
-            let (tx, ty, lh) = text_place(n);
+            let (tx, ty, _) = text_place(n);
             let text = n.text("text");
-            // A selection highlight is painted first, so the text sits on top of it.
             if focused {
-                let (caret, anchor) = {
-                    let st = n.state.borrow();
-                    (st.caret.min(text.len()), st.sel_anchor.map(|a| a.min(text.len())))
-                };
-                if let Some(anchor) = anchor
-                    && anchor != caret
-                {
-                    let (lo, hi) = (anchor.min(caret), anchor.max(caret));
-                    let (x0, x1) = {
-                        let mut st = n.state.borrow_mut();
-                        let c = text::layout(&mut st.text_cache, text_key(n, None));
-                        (text::caret_x(c, lo), text::caret_x(c, hi))
-                    };
-                    // Selection highlight: the accent color at ~28% alpha.
-                    let selection = (t.primary & 0xffffff00) | 0x48;
-                    p.fill_rect(Rect { x: tx + x0, y: ty, w: x1 - x0, h: lh }, 2.0, selection, opacity);
-                }
+                paint_selection(p, n, (tx, ty), 0.0, opacity);
             }
             if text.is_empty() && !focused {
                 // Draw the placeholder through a temporary key.
@@ -1104,39 +1074,26 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
             p.stroke_rect(r, radius, if focused { t.primary } else { edge }, if focused { 2.0 } else { 1.0 }, opacity);
             let old = p.narrow_clip(Rect { x: r.x + 2.0, y: r.y + 2.0, w: r.w - 4.0, h: r.h - 4.0 });
             let text = n.text("text");
-            // Multi-line selection highlight, painted under the text.
+            let caret_at = focused.then(|| caret_rect(n));
+            if !focused {
+                n.state.borrow_mut().caret_seen = None;
+            }
+            let (tx, ty, _) = text_place(n);
             if focused {
-                let (caret, anchor) = {
-                    let st = n.state.borrow();
-                    (st.caret.min(text.len()), st.sel_anchor.map(|a| a.min(text.len())))
-                };
-                if let Some(anchor) = anchor
-                    && anchor != caret
-                {
-                    let (lo, hi) = (anchor.min(caret), anchor.max(caret));
-                    let rects = {
-                        let mut st = n.state.borrow_mut();
-                        let c = text::layout(&mut st.text_cache, text_key(n, Some(r.w - 20.0)));
-                        text::selection_rects(c, lo, hi)
-                    };
-                    let lh = text::line_height(font_size(n));
-                    let selection = (t.primary & 0xffffff00) | 0x48;
-                    for (x0, x1, top) in rects {
-                        let band = Rect { x: r.x + 10.0 + x0, y: r.y + 8.0 + top, w: x1 - x0, h: lh };
-                        p.fill_rect(band, 2.0, selection, opacity);
-                    }
-                }
+                paint_selection(p, n, (tx, ty), r.w - 20.0, opacity);
             }
             if text.is_empty() && !focused {
                 draw_plain(p, n, &n.text("placeholder"), r.x + 10.0, r.y + 8.0, t.muted, opacity);
             } else {
-                p.text(n, r.x + 10.0, r.y + 8.0, Some(r.w - 20.0), t.text, opacity);
+                p.text(n, tx, ty, Some(r.w - 20.0), t.text, opacity);
             }
-            if focused {
+            if let Some(caret) = caret_at {
                 paint_composed(p, n, t.text, opacity);
-                p.fill_rect(caret_rect(n), 0.0, t.primary, opacity);
+                p.fill_rect(caret, 0.0, t.primary, opacity);
             }
             p.widen_clip(old);
+            let hidden = n.state.borrow().text_top;
+            scroll_mark(p, r, hidden, area_room(n), opacity);
         }
         "ComboBox" => {
             let open = n.get("open").as_bool();
@@ -1295,9 +1252,9 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
         });
         // `clip: true` masks children to this element's (optionally rounded) bounds.
         let clip_old = n.get("clip").as_bool().then(|| {
-            let radius = n.get("radius").as_real() as f32;
+            let radius = n.get("radius").as_px();
             let corner = |name: &str| {
-                let v = n.get(name).as_real() as f32;
+                let v = n.get(name).as_px();
                 if v < 0.0 { radius } else { v }
             };
             let corners = [
@@ -1310,7 +1267,7 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
         });
         let kids = laid_children(n);
         let separators = n.kind() == "ListView" && n.get("separators").as_bool();
-        let gap = if separators { n.real("spacing") } else { 0.0 };
+        let gap = if separators { n.px("spacing") } else { 0.0 };
         for (i, c) in kids.iter().enumerate() {
             // Checked here too: most rows of a long list are out of view.
             let ink = c.ink.get();
@@ -1333,14 +1290,19 @@ fn paint_node_inner(p: &mut Painter, n: &NodeRc, parent_opacity: f32, life_opaci
         if let Some(old) = old {
             p.set_clip(old);
             let max = n.state.borrow().scroll_max;
-            if max > 0.0 {
-                // Thin scroll indicator on the right edge.
-                let k = r.h / (r.h + max);
-                let h = (r.h * k).max(24.0);
-                let y = r.y + (r.h - h) * (n.real("scrollY") / max).clamp(0.0, 1.0);
-                p.fill_rect(Rect { x: r.x + r.w - 6.0, y, w: 4.0, h }, 2.0, t.muted, opacity * 0.5);
-            }
+            scroll_mark(p, r, n.px("scrollY"), max, opacity);
         }
+    }
+}
+
+/// Thin scroll indicator on the right edge.
+fn scroll_mark(p: &mut Painter, r: Rect, at: f32, max: f32, opacity: f32) {
+    if max > 0.0 {
+        let k = r.h / (r.h + max);
+        let h = (r.h * k).max(24.0);
+        let y = r.y + (r.h - h) * (at / max).clamp(0.0, 1.0);
+        let muted = crate::theme::current().muted;
+        p.fill_rect(Rect { x: r.x + r.w - 6.0, y, w: 4.0, h }, 2.0, muted, opacity * 0.5);
     }
 }
 
@@ -1349,11 +1311,62 @@ pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {
     Rect { x, y, w: ((a.x + a.w).min(b.x + b.w) - x).max(0.0), h: ((a.y + a.h).min(b.y + b.h) - y).max(0.0) }
 }
 
+/// Where the text of a `Text` starts, and the width it wraps to.
+pub(crate) fn label_place(n: &NodeRc) -> (f32, f32, f32) {
+    let r = n.geom.get();
+    // Inset by the element's padding so text does not hug the top-left corner when the
+    // author adds padding (taffy grows the box by the padding; the glyphs must follow).
+    let pad = n.get("padding").as_px();
+    let inner_w = (r.w - 2.0 * pad).max(0.0);
+    let (tw, th) = {
+        let mut st = n.state.borrow_mut();
+        text::measure(text::layout(&mut st.text_cache, text_key(n, Some(inner_w))))
+    };
+    let x = match n.get("textAlign").as_str() {
+        "center" => r.x + pad + (inner_w - tw) / 2.0,
+        "end" => r.x + r.w - pad - tw,
+        _ => r.x + pad,
+    };
+    // Center vertically in whatever height the box was given (padding or an explicit height).
+    (x, r.y + ((r.h - th) / 2.0).max(pad), inner_w)
+}
+
+/// The highlight of what is selected in `n`, to be painted under its text.
+fn paint_selection(p: &mut Painter, n: &NodeRc, (x, y): (f32, f32), width: f32, opacity: f32) {
+    if n.state.borrow().sel_anchor.is_none() {
+        return;
+    }
+    let Some((lo, hi)) = crate::ui::selection_range(n, &n.text("text")) else { return };
+    let rects = {
+        let mut st = n.state.borrow_mut();
+        text::selection_rects(text::layout(&mut st.text_cache, text_key(n, Some(width))), lo, hi)
+    };
+    // The accent color at ~28% alpha.
+    let color = (crate::theme::current().primary & 0xffffff00) | 0x48;
+    for r in rects {
+        p.fill_rect(Rect { x: x + r.x, y: y + r.y, ..r }, 2.0, color, opacity);
+    }
+}
+
+/// How much of the text of a TextArea does not fit in it.
+pub(crate) fn area_room(n: &NodeRc) -> f32 {
+    let r = n.geom.get();
+    let mut st = n.state.borrow_mut();
+    let high = text::measure(text::layout(&mut st.text_cache, text_key(n, Some(r.w - 20.0)))).1;
+    (high + 16.0 - r.h).max(0.0)
+}
+
 /// Where the text of a TextInput or TextArea starts, and the height of its lines.
 pub(crate) fn text_place(n: &NodeRc) -> (f32, f32, f32) {
     let (r, lh) = (n.geom.get(), text::line_height(font_size(n)));
-    let y = if n.kind() == "TextArea" { r.y + 8.0 } else { r.y + ((r.h - lh) / 2.0).round() };
-    (r.x + 10.0 - n.state.borrow().text_left, y, lh)
+    if n.kind() == "TextArea" {
+        let room = area_room(n);
+        let mut st = n.state.borrow_mut();
+        // The text may have become shorter.
+        st.text_top = st.text_top.min(room);
+        return (r.x + 10.0, r.y + 8.0 - st.text_top, lh);
+    }
+    (r.x + 10.0 - n.state.borrow().text_left, r.y + ((r.h - lh) / 2.0).round(), lh)
 }
 
 /// The caret of a TextInput or TextArea, in the window.
@@ -1368,6 +1381,9 @@ pub(crate) fn caret_rect(n: &NodeRc) -> Rect {
         // The caret is always in sight.
         let w = (n.geom.get().w - 20.0).max(0.0);
         st.text_left = st.text_left.min((wide - w).max(0.0)).max(cx - w).min(cx);
+    } else if st.caret_seen.replace(caret) != Some(caret) {
+        let lh = text::line_height(font_size(n));
+        st.text_top = st.text_top.max(cy + lh + 16.0 - n.geom.get().h).min(cy);
     }
     drop(st);
     let (x, y, lh) = text_place(n);
@@ -1383,8 +1399,8 @@ fn paint_composed(p: &mut Painter, n: &NodeRc, color: u32, opacity: f32) {
         text::selection_rects(cache, c.at, c.at + c.text.len())
     };
     let (x, y, lh) = text_place(n);
-    for (x0, x1, top) in rects {
-        p.fill_rect(Rect { x: x + x0, y: y + top + lh - 2.0, w: x1 - x0, h: 1.0 }, 0.0, color, opacity);
+    for r in rects {
+        p.fill_rect(Rect { x: x + r.x, y: y + r.y + lh - 2.0, w: r.w, h: 1.0 }, 0.0, color, opacity);
     }
 }
 
@@ -1423,9 +1439,9 @@ fn paint_image(p: &mut Painter, n: &NodeRc, r: Rect, opacity: f32) {
     let tf = Transform::from_row(sx * p.scale, 0.0, 0.0, sy * p.scale, dx * p.scale, dy * p.scale);
     let tf = p.shift().pre_concat(tf);
     // `radius` rounds the thumbnail by clipping to a rounded-rect mask over the element box.
-    let radius = n.get("radius").as_real() as f32;
+    let radius = n.get("radius").as_px();
     let corner = |name: &str| {
-        let v = n.get(name).as_real() as f32;
+        let v = n.get(name).as_px();
         if v < 0.0 { radius } else { v }
     };
     let corners = [
@@ -1489,7 +1505,7 @@ pub fn svg_of(n: &NodeRc) -> Option<std::rc::Rc<crate::svg::Svg>> {
                 (src, None)
             } else {
                 let dir = std::path::Path::new(&src).parent().map(|d| d.to_path_buf());
-                (std::fs::read_to_string(&src).unwrap_or_default(), dir)
+                (crate::svg::read(&src).and_then(|b| String::from_utf8(b).ok()).unwrap_or_default(), dir)
             }
         };
         let parsed = crate::svg::Svg::parse(&text, color, dir.as_deref()).ok().map(std::rc::Rc::new);
@@ -1535,16 +1551,27 @@ fn paint_svg(p: &mut Painter, n: &NodeRc, r: Rect, opacity: f32) {
         let id = key((11, icon, icon.is_none().then_some(Rc::as_ptr(&svg)), pw, ph));
         let at = [(dx * s).round(), (dy * s).round(), pw as f32, ph as f32];
         return p.gpu_picture(&svg, id, at, opacity, |add| {
-            if let Some(mut pm) = Pixmap::new(pw, ph) {
-                svg.render(&mut pm, sx * s, sy * s, 0.0, 0.0);
+            // Enlarged to the box when shown.
+            const MOST: u32 = 8192;
+            let (w, h) = (pw.min(MOST), ph.min(MOST));
+            if let Some(mut pm) = Pixmap::new(w, h) {
+                let (kx, ky) = (w as f32 / pw as f32, h as f32 / ph as f32);
+                svg.render(&mut pm, sx * s * kx, sy * s * ky, 0.0, 0.0);
                 add(&pm);
             }
         });
     }
-    let Some(mut tmp) = Pixmap::new(pw, ph) else { return };
-    svg.render(&mut tmp, sx * s, sy * s, 0.0, 0.0);
     let paint = PixmapPaint { opacity, ..PixmapPaint::default() };
-    let tf = p.shift().pre_concat(Transform::from_translate((dx * s).round(), (dy * s).round()));
+    let mut tf = p.shift().pre_concat(Transform::from_translate((dx * s).round(), (dy * s).round()));
+    let (mut w, mut h, mut at) = (pw, ph, (0.0, 0.0));
+    if pw as u64 * ph as u64 > 1 << 24 {
+        // Many screens large: only the part in view.
+        (w, h) = (p.pm.width(), p.pm.height());
+        at = (tf.tx, tf.ty);
+        tf = Transform::identity();
+    }
+    let Some(mut tmp) = Pixmap::new(w, h) else { return };
+    svg.render(&mut tmp, sx * s, sy * s, at.0, at.1);
     p.make_mask();
     p.pm.draw_pixmap(0, 0, tmp.as_ref(), &paint, tf, p.mask.as_ref());
 }

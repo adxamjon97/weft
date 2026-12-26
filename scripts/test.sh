@@ -3,8 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 cargo fmt --all --check
-cargo clippy --workspace --all-targets --features weft-ui-runtime/gpu -- -D warnings
+cargo clippy --workspace --all-targets --features weft-ui-runtime/gpu,weft-ui-runtime/accessibility -- -D warnings
 cargo test --workspace
+cargo test -p weft-ui-runtime --features accessibility --lib reader
 # Licenses of the dependencies (deny.toml). CI also looks for known vulnerabilities.
 if command -v cargo-deny > /dev/null; then
   cargo deny check licenses bans sources
@@ -45,6 +46,19 @@ if command -v node > /dev/null; then
     node scripts/live/test.mjs target/live-page.html "$chrome"
   else
     echo "skipped: no Chrome for scripts/live/test.mjs"
+  fi
+  # The same runtime as a page: a program built for WebAssembly.
+  if [ -n "$chrome" ] && rustup target list --installed 2> /dev/null | grep -q wasm32-unknown-unknown; then
+    # Away from here, or cargo takes the project for a part of this workspace.
+    away=$(mktemp -d)
+    cp -r scripts/live/window/. "$away"
+    sed -i.bak "s|WEFT|$PWD|" "$away/Cargo.toml"
+    WEFT_PATH="$PWD" CARGO_TARGET_DIR="$PWD/target/browser-build" \
+      cargo run -q -p weft-ui-cli --target-dir target -- build --browser "$away" -o target/browser > /dev/null
+    rm -rf "$away"
+    node scripts/live/window.mjs target/browser "$chrome"
+  else
+    echo "skipped: scripts/live/window.mjs needs Chrome and rustup target add wasm32-unknown-unknown"
   fi
 fi
 echo "all checks passed"

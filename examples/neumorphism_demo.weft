@@ -178,7 +178,7 @@ Window {
       }
       SoftButton {
         width: 140
-        text: Soft.dark ? "Yorugʻ rejim" : "Toʻq rejim"
+        text: Soft.dark ? "Yoruğ rejim" : "Töq rejim"
         onPushed: Soft.dark = !Soft.dark
       }
     }
@@ -187,21 +187,21 @@ Window {
       spacing: 24
       Kpi {
         icon: "chart"
-        label: "Tushum, soʻm"
+        label: "Tuşum, söm"
         number: "48 250 000"
-        change: "▲ +12% kechagiga"
+        change: "▲ +12% keçagiga"
       }
       Kpi {
         icon: "cart"
         label: "Sotilgan, dona"
         number: "64"
-        change: "▲ +5 kechagiga"
+        change: "▲ +5 keçagiga"
       }
       Kpi {
         icon: "refresh"
         label: "Qaytarilgan, dona"
         number: "3"
-        change: "▲ +1 kechagidan koʻp"
+        change: "▲ +1 keçagidan köp"
         good: false
       }
     }
@@ -218,7 +218,7 @@ Window {
             align: center
             Text {
               grow: 1
-              text: "Tushum, mln soʻm"
+              text: "Tuşum, mln söm"
               font.size: 18
               font.bold: true
             }
@@ -280,7 +280,7 @@ Window {
             font.bold: true
           }
           Text {
-            text: "820 / 1 200 mln soʻm"
+            text: "820 / 1 200 mln söm"
           }
           Well {
             height: 16
@@ -305,7 +305,7 @@ Window {
             color: theme.muted
           }
           Text {
-            text: "Mahsulot qidirish"
+            text: "Mahsulot qidiriş"
             font.bold: true
           }
           Well {
@@ -329,7 +329,7 @@ Window {
         spacing: 20
         SoftButton {
           width: 170
-          text: "Hisobotni ochish"
+          text: "Hisobotni oçiş"
           primary: true
         }
         SoftButton {
@@ -343,7 +343,7 @@ Window {
         }
         SoftButton {
           width: 110
-          text: "Oʻchirilgan"
+          text: "Öçirilgan"
           enabled: false
         }
       }

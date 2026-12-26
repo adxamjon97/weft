@@ -1,5 +1,6 @@
 //! Resolved, typed program: what both the interpreter (hot reload) and the Rust code generator consume.
 
+use std::rc::Rc;
 pub use weft_syntax::ast::{AssignOp, BinOp, UnOp};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -131,15 +132,15 @@ pub enum Child {
     Node(NodeId),
     If {
         cond: Expr,
-        then: Vec<Child>,
-        otherwise: Vec<Child>,
+        then: Rc<[Child]>,
+        otherwise: Rc<[Child]>,
     },
     For {
         model: Expr,
         item: LocalId,
         index: Option<LocalId>,
         filter: Option<Expr>,
-        body: Vec<Child>,
+        body: Rc<[Child]>,
     },
     /// `Slot {}` placeholder inside a component body: where the instance's own children render.
     /// Spliced out by the compiler (`lower_node`); never reaches a backend.
@@ -210,7 +211,7 @@ impl Program {
     pub fn lazy_rows(&self, id: NodeId) -> bool {
         let list = self.node(id);
         let [Child::For { filter: None, body, .. }] = list.children.as_slice() else { return false };
-        let [Child::Node(row)] = body.as_slice() else { return false };
+        let [Child::Node(row)] = &**body else { return false };
         let sets_visible = |n: &Node| {
             n.bindings.iter().any(|(p, _)| p == "visible") || n.two_way.iter().any(|(p, _, _)| p == "visible")
         };

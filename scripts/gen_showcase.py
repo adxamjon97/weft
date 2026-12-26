@@ -17,42 +17,42 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "examples
 
 # (version, title, one-line Uzbek description, [example stems], {stem: overrides})
 STAGES = [
-    ("0.2.40", "Maps", "Kalit–qiymat jadvali: map&lt;V&gt;, [kalit] bilan o'qish, .length.", ["map_demo"]),
+    ("0.2.40", "Maps", "Kalit–qiymat jadvali: map&lt;V&gt;, [kalit] bilan öqiş, .length.", ["map_demo"]),
     ("0.2.41", "Models", "Nomli yozuvlar: model User { ... } — maydonlar va turlar.", ["model_demo"]),
-    ("0.2.42", "JSON", "toJson / fromJson — model ↔ JSON, o'z parseri bilan.", ["json_demo"]),
-    ("0.2.43", "Dialog", "Modal oyna: open rost bo'lsa skrim bilan ustida ko'rsatiladi.", ["dialog_demo"]),
-    ("0.2.44", "Navigation", "Navigator + Screen: route bo'yicha bitta ekran ko'rsatiladi.", ["nav_demo"]),
-    ("0.2.45", "Animation", "animate &lt;xossa&gt;: &lt;ms&gt; — vizual xossaning silliq o'tishi.", ["anim_demo"]),
-    ("0.2.46–0.2.48", "HTTP", "Http: serverdan ma'lumot (url/method/body/headers), fromJson bilan o'qish.", ["http_demo", "http_list"]),
-    ("0.2.49", "Timer", "Timer: running rost bo'lsa har interval ms da onTick — soat, polling, animatsiya.", ["timer_demo"]),
-    ("0.2.50", "for ... if", "Siklda filtr: for x in list if <shart> — faqat shartga mos elementlar chiziladi.", ["filter_demo"]),
-    ("0.2.51", "@persist", "@persist property — qiymat saqlanadi va keyingi ochilganda tiklanadi (fayl / localStorage).", ["persist_demo"]),
-    ("0.2.52", "Ro'yxat funksiyalari", "sum / avg / sorted / reversed / join — ro'yxat ustida hisob va qayta tartiblash.", ["list_demo"]),
+    ("0.2.42", "JSON", "toJson / fromJson — model ↔ JSON, öz parseri bilan.", ["json_demo"]),
+    ("0.2.43", "Dialog", "Modal oyna: open rost bölsa skrim bilan ustida körsatiladi.", ["dialog_demo"]),
+    ("0.2.44", "Navigation", "Navigator + Screen: route böyiça bitta ekran körsatiladi.", ["nav_demo"]),
+    ("0.2.45", "Animation", "animate &lt;xossa&gt;: &lt;ms&gt; — vizual xossaning silliq ötişi.", ["anim_demo"]),
+    ("0.2.46–0.2.48", "HTTP", "Http: serverdan ma'lumot (url/method/body/headers), fromJson bilan öqiş.", ["http_demo", "http_list"]),
+    ("0.2.49", "Timer", "Timer: running rost bölsa har interval ms da onTick — soat, polling, animatsiya.", ["timer_demo"]),
+    ("0.2.50", "for ... if", "Siklda filtr: for x in list if <şart> — faqat şartga mos elementlar çiziladi.", ["filter_demo"]),
+    ("0.2.51", "@persist", "@persist property — qiymat saqlanadi va keyingi oçilganda tiklanadi (fayl / localStorage).", ["persist_demo"]),
+    ("0.2.52", "Röyxat funksiyalari", "sum / avg / sorted / reversed / join — röyxat ustida hisob va qayta tartiblaş.", ["list_demo"]),
     ("0.2.55", "range", "range(start, end, step) — sanoqli sikllar: for i in range(5) (reyting, setka).", ["range_demo"]),
-    ("0.2.56–0.2.57", "Matn & ro'yxat funksiyalari", "split / replace / substring / repeat / startsWith / ceil va len / first / last.", ["text_pack_demo"]),
-    ("0.2.58", "Gradient", "Rectangle gradient.from / gradient.to / gradient.angle — chiziqli gradient to'ldirish (native + web).", ["gradient_demo"]),
-    ("0.2.59", "Soya (shadow)", "Rectangle shadow.color / shadow.blur / shadow.x / shadow.y — kartochka soyasi; gradient bilan 'glow'.", ["shadow_demo"]),
+    ("0.2.56–0.2.57", "Matn & röyxat funksiyalari", "split / replace / substring / repeat / startsWith / ceil va len / first / last.", ["text_pack_demo"]),
+    ("0.2.58", "Gradient", "Rectangle gradient.from / gradient.to / gradient.angle — çiziqli gradient töldiriş (native + web).", ["gradient_demo"]),
+    ("0.2.59", "Soya (shadow)", "Rectangle shadow.color / shadow.blur / shadow.x / shadow.y — kartoçka soyasi; gradient bilan 'glow'.", ["shadow_demo"]),
     ("0.2.60", "Window gradient", "Window gradient.from / to / angle — butun oyna foni (hero / splash ekran).", ["hero_demo"]),
-    ("0.2.61", "Komponent slotlari", "Slot {} — komponent ichida instance bolalari joylashadigan joy (header/footer orasida).", ["slot_demo"]),
-    ("0.2.62", "Global store", "store App { property ... } — butun ilova bo'ylab umumiy reaktiv holat; har joydan App.prop.", ["store_demo"]),
-    ("0.2.63", "Qalin & kursiv", "font.bold va font.italic — Text uchun qalin va kursiv uslublar (native + web).", ["text_style_demo"]),
-    ("0.2.67", "Platforma shartlari", "platform windows/android/desktop/web { } — build maqsadiga qarab faqat mos shox qoladi (render = desktop).", ["platform_demo"]),
-    ("0.2.64", "Ko'p-rangli gradient", "gradient.stops: [...] — 3+ rangdan iborat, teng taqsimlangan gradient.", ["gradient_stops_demo"]),
-    ("0.2.68", "Easing egri chiziqlari", "animate opacity: 200 easeOut — linear / easeIn / easeOut / easeInOut o'tish tezligi.", ["easing_demo"]),
-    ("0.2.69", "Qatorga o'tish (wrap)", "Row { wrap: true } — joy yetmasa bolalar keyingi qatorga o'tadi (tugmalar, teglar).", ["wrap_demo"]),
+    ("0.2.61", "Komponent slotlari", "Slot {} — komponent içida instance bolalari joylaşadigan joy (header/footer orasida).", ["slot_demo"]),
+    ("0.2.62", "Global store", "store App { property ... } — butun ilova böylab umumiy reaktiv holat; har joydan App.prop.", ["store_demo"]),
+    ("0.2.63", "Qalin & kursiv", "font.bold va font.italic — Text uçun qalin va kursiv uslublar (native + web).", ["text_style_demo"]),
+    ("0.2.67", "Platforma şartlari", "platform windows/android/desktop/web { } — build maqsadiga qarab faqat mos şox qoladi (render = desktop).", ["platform_demo"]),
+    ("0.2.64", "Köp-rangli gradient", "gradient.stops: [...] — 3+ rangdan iborat, teng taqsimlangan gradient.", ["gradient_stops_demo"]),
+    ("0.2.68", "Easing egri çiziqlari", "animate opacity: 200 easeOut — linear / easeIn / easeOut / easeInOut ötiş tezligi.", ["easing_demo"]),
+    ("0.2.69", "Qatorga ötiş (wrap)", "Row { wrap: true } — joy yetmasa bolalar keyingi qatorga ötadi (tugmalar, teglar).", ["wrap_demo"]),
     ("0.2.70", "Rang funksiyalari", "lighten / darken / alpha / mix — asos rangdan hosilalar (hover, mavzular).", ["color_demo"]),
     ("0.2.71", "Tipografiya", "font.letterSpacing va font.lineHeight — harf va qator oraliqlari (px).", ["typography_demo"]),
-    ("0.2.72", "maxLines + ellipsis", "Text { maxLines: 2 } — matn N qatorga cheklanadi va \"…\" bilan qisqaradi.", ["maxlines_demo"]),
-    ("0.2.73", "Burchak radiusi", "radius.topLeft / topRight / bottomLeft / bottomRight — har bir burchak alohida.", ["corners_demo"]),
-    ("0.2.74", "Yumaloq rasm", "Image { radius } — yumaloq avatar va burchagi yumaloq miniatyura.", ["image_radius_demo"]),
-    ("0.2.75", "aspectRatio", "aspectRatio: 1.777 — eni/bo'yi nisbati, yetishmagan tomonni taffy hisoblaydi.", ["aspect_demo"]),
-    ("0.2.76", "clip: true", "Bolalarni element (yumaloq) chegarasiga kesish — rasmli kartochka, avatar.", ["clip_demo"]),
-    ("0.2.77", "Avatar (foto)", "Weft Kit Avatar endi photo bilan — yumaloq foto yoki bosh harflar.", ["avatar_demo"]),
-    ("0.2.78", "Tomon chegarasi", "border.top/right/bottom/left — har tomon alohida (jadval, underline input).", ["border_demo"]),
-    ("0.2.80", "TableView", "Jadval: katakda element (status belgisi, tugma), zebra chiziq, qatorni tanlash.", ["table_demo"]),
-    ("0.2.80", "TreeView + ro'yxat holati", "Kengayuvchi daraxt; contains/append/without ro'yxat yordamchilari bilan ochish/yopish.", ["tree_demo"]),
-    ("0.2.82", "WebSocket", "Jonli ikki tomonlama ulanish: url/send + connected/message, native tungstenite va brauzer WebSocket.", ["websocket_demo"]),
-    ("0.2.85", "Enter / exit animatsiyalari", "enter: fade / exit: fade — element paydo bo'lganda silliq kirib keladi, ro'yxatdan olib tashlanganda chiqib ketguncha ushlab turiladi (native retention + web CSS).", ["transitions_demo"]),
+    ("0.2.72", "maxLines + ellipsis", "Text { maxLines: 2 } — matn N qatorga çeklanadi va \"…\" bilan qisqaradi.", ["maxlines_demo"]),
+    ("0.2.73", "Burçak radiusi", "radius.topLeft / topRight / bottomLeft / bottomRight — har bir burçak alohida.", ["corners_demo"]),
+    ("0.2.74", "Yumaloq rasm", "Image { radius } — yumaloq avatar va burçagi yumaloq miniatyura.", ["image_radius_demo"]),
+    ("0.2.75", "aspectRatio", "aspectRatio: 1.777 — eni/böyi nisbati, yetişmagan tomonni taffy hisoblaydi.", ["aspect_demo"]),
+    ("0.2.76", "clip: true", "Bolalarni element (yumaloq) çegarasiga kesiş — rasmli kartoçka, avatar.", ["clip_demo"]),
+    ("0.2.77", "Avatar (foto)", "Weft Kit Avatar endi photo bilan — yumaloq foto yoki boş harflar.", ["avatar_demo"]),
+    ("0.2.78", "Tomon çegarasi", "border.top/right/bottom/left — har tomon alohida (jadval, underline input).", ["border_demo"]),
+    ("0.2.80", "TableView", "Jadval: katakda element (status belgisi, tugma), zebra çiziq, qatorni tanlaş.", ["table_demo"]),
+    ("0.2.80", "TreeView + röyxat holati", "Kengayuvçi daraxt; contains/append/without röyxat yordamçilari bilan oçiş/yopiş.", ["tree_demo"]),
+    ("0.2.82", "WebSocket", "Jonli ikki tomonlama ulaniş: url/send + connected/message, native tungstenite va brauzer WebSocket.", ["websocket_demo"]),
+    ("0.2.85", "Enter / exit animatsiyalari", "enter: fade / exit: fade — element paydo bölganda silliq kirib keladi, röyxatdan olib taşlanganda çiqib ketgunça uşlab turiladi (native retention + web CSS).", ["transitions_demo"]),
 ]
 
 # Some demos render better in a non-default state (e.g. an open dialog). Map stem -> sed-style
@@ -164,11 +164,11 @@ TEMPLATE = r'''<!DOCTYPE html>
 <body><div class="wrap">
   <header class="top">
     <h1>Weft — yangi sintaksis</h1>
-    <div class="sub">0.2.40–0.2.51 bosqichlarida qo'shilgan til imkoniyatlari, kod va natija bilan.</div>
+    <div class="sub">0.2.40–0.2.51 bosqiçlarida qöşilgan til imkoniyatlari, kod va natija bilan.</div>
     <div class="tags"><span>Maps</span><span>Models</span><span>JSON</span><span>Dialog</span><span>Navigation</span><span>Animation</span><span>HTTP</span><span>Timer</span><span>for…if</span><span>@persist</span><span>list fns</span><span>range</span></div>
   </header>
   __CARDS__
-  <footer>Weft · declarative UI → Rust · reliz 1 gacha ichki</footer>
+  <footer>Weft · declarative UI → Rust · reliz 1 gaça içki</footer>
 </div>
 <script>
 const KW=new Set(["property","model","component","enum","for","in","signal","if","else","switch","case","animate","return","true","false","import","as","list","map"]);

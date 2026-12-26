@@ -15,6 +15,7 @@ my-app/
     badge.weft               // a small component is just a file
   widgets/
     header.weft              // used through import
+    layout.weft
   shaders/
     plasma.wgsl
 ```
@@ -28,11 +29,11 @@ A file inside `components/` also sees every other component of the project, so i
 ## import
 
 ```weft
-import "widgets/header.weft"                        // everything in the file
-import { Header, Footer } from "widgets/layout.weft"  // only these components
-import { Header as TopBar } from "widgets/layout.weft" // under another name
-import "widgets"                                    // a folder: see below
-import "../shared/buttons.weft"                     // the path is relative to this file
+import "widgets/header.weft"                          // everything in the file
+import { Toolbar, Footer } from "widgets/layout.weft" // only these components
+import { Sidebar as Menu } from "widgets/layout.weft"  // under another name
+import "widgets"                                      // a folder: see below
+import "../shared/buttons.weft"                       // the path is relative to this file
 
 Window {
   Header {
@@ -49,7 +50,7 @@ What is taken from a folder:
 - otherwise every `*.weft` in the folder and every subfolder by the same rule;
 - `*.logic.weft` and `*.style.weft` come along with their `*.weft` (from 0.3) and are never taken as interface on their own.
 
-With `{ ... }` only the listed names are visible from the file; its other components are not (but the file itself uses them as usual). A name that is not there is a build error with a hint: ``error: `layout.weft` has no component `Hedaer` (did you mean `Header`?)``. Components from `components/` are visible everywhere without `import`.
+With `{ ... }` only the listed names are visible from the file; its other components are not (but the file itself uses them as usual). A name that is not there is a build error with a hint: ``error: `layout.weft` has no component `Tolbar` (did you mean `Toolbar`?)``. Components from `components/` are visible everywhere without `import`. Two components with one name in a project are an error; `as` gives one of them another name.
 
 There is no separate `use` word: logic, models and functions (from 0.3) are imported the same way, `import { Users } from "users/users.logic.weft"`.
 

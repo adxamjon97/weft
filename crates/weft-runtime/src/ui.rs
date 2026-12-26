@@ -4,8 +4,9 @@
 use std::rc::Rc;
 
 use tiny_skia::Pixmap;
-use unicode_segmentation::UnicodeSegmentation;
 
+use crate::autoscroll::{self, Pull};
+use crate::clock::Instant;
 use crate::damage::Area;
 use crate::history::Edit;
 use crate::layout::{
@@ -79,6 +80,53 @@ pub struct Ui {
     dragging: Option<NodeRc>,
     /// ComboBox whose option list is open.
     open_combo: Option<NodeRc>,
+    /// The selectable `Text` under the mouse.
+    text_under: Option<NodeRc>,
+    /// The text pressed last. A `Text` is not in `focus`: Tab does not come to it.
+    picked: Option<Picked>,
+    /// Where the mouse is.
+    pointer: (f32, f32),
+    /// When a selection dragged past the edge has last scrolled what is there.
+    pulled: Option<Instant>,
+}
+
+/// A selectable `Text`, a TextInput or a TextArea under the mouse.
+struct Picked {
+    node: NodeRc,
+    /// What the press selected: a drag goes on from there.
+    from: (usize, usize),
+    /// 1: a drag goes by letters, 2: by words, 3: by paragraphs.
+    by: u8,
+    clicks: text::Clicks<usize>,
+    /// The keyboard has changed the selection and goes on even when nothing is left of it.
+    keys: bool,
+}
+
+/// What a press at byte `at` takes: nothing, a word, or a paragraph of a TextArea and all of others.
+fn span(n: &NodeRc, at: usize, by: u8) -> (usize, usize) {
+    let t = n.text("text");
+    let at = t.floor_char_boundary(at);
+    match by {
+        1 => (at, at),
+        2 => text::word(&t, at),
+        _ if n.kind() == "TextArea" => text::paragraph(&t, at),
+        _ => (0, t.len()),
+    }
+}
+
+impl Picked {
+    fn range(&self) -> Option<(usize, usize)> {
+        selection_range(&self.node, &self.node.text("text"))
+    }
+
+    fn select(&self, anchor: usize, caret: usize) {
+        {
+            let mut st = self.node.state.borrow_mut();
+            // The mouse is there: nothing has to come into sight.
+            (st.sel_anchor, st.caret, st.caret_seen) = (Some(anchor), caret, Some(caret));
+        }
+        crate::reactive::changed();
+    }
 }
 
 fn same(a: &Option<NodeRc>, b: &Option<NodeRc>) -> bool {
@@ -113,12 +161,36 @@ fn is_text(n: &NodeRc) -> bool {
     matches!(n.kind(), "TextInput" | "TextArea")
 }
 
+/// A side of a window: as large as a picture can be, and not nothing.
+fn side(v: f32) -> f32 {
+    within(v, 1.0, 16384.0)
+}
+
+/// Unlike `clamp`, never NaN.
+#[allow(clippy::manual_clamp)]
+fn within(v: f32, least: f32, most: f32) -> f32 {
+    v.max(least).min(most)
+}
+
 impl Ui {
     /// Root size comes from its `width`/`height` (default 640x480).
     pub fn new(root: NodeRc) -> Ui {
         let width = root.len("width").unwrap_or(640.0);
         let height = root.len("height").unwrap_or(480.0);
-        Ui { root, width, height, hover: None, pressed: None, focus: None, dragging: None, open_combo: None }
+        Ui {
+            root,
+            width: side(width),
+            height: side(height),
+            hover: None,
+            pressed: None,
+            focus: None,
+            dragging: None,
+            open_combo: None,
+            text_under: None,
+            picked: None,
+            pointer: (-1.0, -1.0),
+            pulled: None,
+        }
     }
 
     /// Swap in a new root (hot reload) keeping the window size.
@@ -129,6 +201,9 @@ impl Ui {
         self.focus = None;
         self.dragging = None;
         self.open_combo = None;
+        self.text_under = None;
+        self.picked = None;
+        self.pulled = None;
     }
 
     /// Is something held with the mouse (a slider, a scroll bar)?
@@ -138,8 +213,8 @@ impl Ui {
 
     /// Give it another size.
     pub fn resize(&mut self, w: f32, h: f32) {
-        self.width = w;
-        self.height = h;
+        self.width = side(w);
+        self.height = side(h);
     }
 
     /// The title of the window.
@@ -176,35 +251,42 @@ impl Ui {
 
     /// Render to a new pixmap of the current size.
     pub fn snapshot(&mut self, scale: f32) -> Pixmap {
-        let mut pm = Pixmap::new((self.width * scale).ceil() as u32, (self.height * scale).ceil() as u32).unwrap();
+        let scale = within(scale, 0.1, 16.0);
+        let pixels = |v: f32| side((v * scale).ceil()) as u32;
+        let mut pm = Pixmap::new(pixels(self.width), pixels(self.height)).expect("not too large");
         self.render(&mut pm, scale);
         pm
     }
 
     /// The interactive element at a point.
     pub fn hit(&self, x: f32, y: f32) -> Option<NodeRc> {
+        self.under(x, y).element
+    }
+
+    fn under(&self, x: f32, y: f32) -> Under {
         if let Some(c) = &self.open_combo
             && popup_rect(c).contains(x, y)
         {
-            return Some(c.clone());
+            return Under { element: Some(c.clone()), text: None };
         }
         let all = Rect { x: f32::MIN / 4.0, y: f32::MIN / 4.0, w: f32::MAX / 2.0, h: f32::MAX / 2.0 };
         // A modal dialog captures all input: only its own content is hittable, and the scrim
         // swallows clicks so nothing underneath reacts.
         if let Some(d) = self.topmost_open_dialog() {
-            let mut found = None;
+            let mut found = Under::default();
             for c in shown_children(&d) {
                 hit_in(&c, x, y, all, &mut found);
             }
-            return found.or(Some(d));
+            found.element.get_or_insert(d);
+            return found;
         }
-        let mut found = None;
+        let mut found = Under::default();
         hit_in(&self.root, x, y, all, &mut found);
         found
     }
 
     /// The last open `Dialog` in the tree (the one drawn on top), if any.
-    fn topmost_open_dialog(&self) -> Option<NodeRc> {
+    pub(crate) fn topmost_open_dialog(&self) -> Option<NodeRc> {
         let mut d = None;
         self.root.walk_kinds(&["Dialog"], &mut |n| {
             if n.get("open").as_bool() {
@@ -226,13 +308,28 @@ impl Ui {
             }
             return moved;
         }
+        if n.kind() == "TextArea" {
+            let room = crate::paint::area_room(&n);
+            let was = n.state.borrow().text_top;
+            let now = (was + dy).clamp(0.0, room);
+            n.state.borrow_mut().text_top = now;
+            let moved = (now - was).abs() > 0.01;
+            if moved {
+                crate::reactive::changed();
+                self.pointer_move(x, y);
+            }
+            return moved;
+        }
         let max = n.state.borrow().scroll_max;
-        let v = (n.real("scrollY") + dy).clamp(0.0, max);
-        if (v - n.real("scrollY")).abs() < 0.01 {
+        let v = (n.px("scrollY") + dy).clamp(0.0, max);
+        if (v - n.px("scrollY")).abs() < 0.01 {
             return false;
         }
         n.set_internal("scrollY", Value::Real(v as f64));
         flush();
+        if self.dragging.is_some() {
+            self.update(); // the selection goes on to what is under the mouse now
+        }
         self.pointer_move(x, y);
         true
     }
@@ -246,30 +343,13 @@ impl Ui {
 
     /// The mouse is at a point.
     pub fn pointer_move(&mut self, x: f32, y: f32) {
+        self.pointer = (x, y);
         if let Some(s) = self.dragging.clone() {
+            let (to_x, to_y) = self.pull().map_or((x, y), |p| p.reach((x, y)));
             match s.kind() {
                 "Slider" => set_slider(&s, x),
-                "CodeEditor" => crate::code::pointer_drag(&s, x, y),
-                // Drag over a text field extends the selection to the pointer.
-                "TextInput" => {
-                    let left = crate::paint::text_place(&s).0;
-                    let idx = {
-                        let mut st = s.state.borrow_mut();
-                        text::hit_index(text::layout(&mut st.text_cache, text_key(&s, None)), x - left)
-                    };
-                    s.state.borrow_mut().caret = idx;
-                    s.set_internal("text", s.get("text"));
-                }
-                "TextArea" => {
-                    let r = s.geom.get();
-                    let idx = {
-                        let mut st = s.state.borrow_mut();
-                        let c = text::layout(&mut st.text_cache, text_key(&s, Some(r.w - 20.0)));
-                        text::hit_pos(c, x - r.x - 10.0, y - r.y - 8.0)
-                    };
-                    s.state.borrow_mut().caret = idx;
-                    s.set_internal("text", s.get("text"));
-                }
+                "CodeEditor" => crate::code::pointer_drag(&s, to_x, to_y),
+                "TextInput" | "TextArea" | "Text" => self.drag_text(to_x, to_y),
                 _ => {}
             }
         }
@@ -282,7 +362,8 @@ impl Ui {
                 c.set_internal("open", Value::Bool(true)); // repaint
             }
         }
-        let h = self.hit(x, y);
+        let Under { element: h, text } = self.under(x, y);
+        self.text_under = text;
         if !same(&h, &self.hover) {
             if let Some(old) = &self.hover {
                 old.set_internal("hovered", Value::Bool(false));
@@ -302,12 +383,44 @@ impl Ui {
     }
 
     /// Show the `tooltip` whose time has come; returns when to call it again.
-    pub fn pump_tooltip(&mut self) -> Option<std::time::Instant> {
+    pub fn pump_tooltip(&mut self) -> Option<Instant> {
         let (appeared, next) = crate::tooltip::pump(&self.root);
         if appeared {
             crate::reactive::changed();
         }
         next
+    }
+
+    /// What a selection dragged past the edge scrolls.
+    fn pull(&self) -> Option<Pull> {
+        let n = self.dragging.as_ref()?;
+        let text = match n.kind() {
+            "CodeEditor" => crate::code::selecting(n),
+            kind => kind != "Slider",
+        };
+        text.then(|| autoscroll::pull(n, (self.width, self.height), self.pointer)).flatten()
+    }
+
+    /// Scroll under a selection that is dragged past the edge, also while the mouse is still; returns
+    /// when to call it again.
+    pub fn pump_drag(&mut self) -> Option<Instant> {
+        let Some(pull) = self.pull() else {
+            self.pulled = None;
+            return None;
+        };
+        let now = crate::node::now();
+        let last = *self.pulled.get_or_insert(now);
+        let time = now.duration_since(last);
+        if time < autoscroll::STEP {
+            return Some(last + autoscroll::STEP);
+        }
+        if pull.scroll(time) {
+            self.pulled = Some(now);
+            self.update();
+            self.pointer_move(self.pointer.0, self.pointer.1);
+            crate::reactive::changed();
+        }
+        Some(now + autoscroll::STEP)
     }
 
     fn hide_tooltip(&self) {
@@ -318,8 +431,19 @@ impl Ui {
 
     /// The left button went down.
     pub fn pointer_down(&mut self, x: f32, y: f32) {
+        self.press(x, y, false)
+    }
+
+    /// The same with Shift held: in the text that was pressed or typed in last, the selection goes on
+    /// to this place.
+    pub fn pointer_down_with_shift(&mut self, x: f32, y: f32) {
+        self.press(x, y, true)
+    }
+
+    fn press(&mut self, x: f32, y: f32, shift: bool) {
         self.pointer_move(x, y);
         self.hide_tooltip();
+        self.dragging = None;
         if let Some(c) = self.open_combo.clone() {
             // A click while the list is open picks an option or just closes the list.
             let idx = c.state.borrow().popup_hover;
@@ -335,6 +459,8 @@ impl Ui {
         }
         let h = self.hover.clone();
         let focus = h.clone().filter(focusable);
+        let typed = h.as_ref().is_some_and(|h| is_text(h) || h.kind() == "CodeEditor");
+        let extend = shift && (!typed || same(&h, &self.focus));
         // A click focuses a control but shows no focus ring (ring is for keyboard focus only).
         crate::node::set_focus_visible(false);
         if !same(&focus, &self.focus) {
@@ -353,62 +479,92 @@ impl Ui {
                     set_slider(n, x);
                     self.dragging = Some(n.clone());
                 }
-                "TextInput" => {
-                    let left = crate::paint::text_place(n).0;
-                    let idx = {
-                        let mut st = n.state.borrow_mut();
-                        text::hit_index(text::layout(&mut st.text_cache, text_key(n, None)), x - left)
-                    };
-                    {
-                        let mut st = n.state.borrow_mut();
-                        st.caret = idx;
-                        st.sel_anchor = Some(idx); // start a selection; drag extends it
-                    }
-                    self.dragging = Some(n.clone());
-                    n.set_internal("text", n.get("text")); // repaint caret
-                }
-                "TextArea" => {
-                    let r = n.geom.get();
-                    let idx = {
-                        let mut st = n.state.borrow_mut();
-                        let c = text::layout(&mut st.text_cache, text_key(n, Some(r.w - 20.0)));
-                        text::hit_pos(c, x - r.x - 10.0, y - r.y - 8.0)
-                    };
-                    {
-                        let mut st = n.state.borrow_mut();
-                        st.caret = idx;
-                        st.sel_anchor = Some(idx);
-                    }
-                    self.dragging = Some(n.clone());
-                    n.set_internal("text", n.get("text"));
-                }
+                "TextInput" | "TextArea" => self.dragging = Some(n.clone()),
                 "CodeEditor" => {
-                    crate::code::pointer_down(n, x, y);
+                    crate::code::pointer_down(n, x, y, extend);
                     self.dragging = Some(n.clone());
                 }
                 "TabView" => {
-                    if let Some(i) = tab_rects(n).iter().position(|t| t.contains(x, y))
-                        && n.get("currentIndex").as_int() != i as i64
-                    {
-                        n.set_by_user("currentIndex", i as i64);
-                        n.emit("changed", &[Value::Int(i as i64)]);
+                    if let Some(i) = tab_rects(n).iter().position(|t| t.contains(x, y)) {
+                        open_tab(n, i);
                     }
                 }
                 _ => {}
             }
         }
+        self.pick_text(x, y, extend);
         self.pressed = h;
         flush();
     }
 
+    /// A press on a text: once, twice for a word, three times for all of it. A press anywhere else
+    /// ends the selection of a `Text`.
+    fn pick_text(&mut self, x: f32, y: f32, extend: bool) {
+        let n = match &self.dragging {
+            None => self.text_under.clone(),
+            // A slider or an editor under the mouse has taken the drag.
+            Some(d) => Some(d.clone()).filter(is_text),
+        };
+        let Some(n) = n else { return self.unpick() };
+        let last = self.picked.take_if(|p| Rc::ptr_eq(&p.node, &n));
+        self.unpick();
+        let at = index_at(&n, x, y);
+        let start = {
+            let st = n.state.borrow();
+            st.sel_anchor.unwrap_or(st.caret)
+        };
+        let known = is_text(&n) || last.is_some();
+        let mut p = Picked { node: n.clone(), from: (start, start), by: 1, clicks: Default::default(), keys: false };
+        if extend && known {
+            p.select(start, at);
+        } else {
+            p.clicks = last.map(|p| p.clicks).unwrap_or_default();
+            p.by = p.clicks.press(at);
+            p.from = span(&n, at, p.by);
+            p.select(p.from.0, p.from.1);
+        }
+        self.dragging = Some(n);
+        self.picked = Some(p);
+    }
+
+    /// The mouse with a pressed text has moved.
+    fn drag_text(&self, x: f32, y: f32) {
+        let Some(p) = &self.picked else { return };
+        let ((lo, hi), at) = (p.from, index_at(&p.node, x, y));
+        let to = span(&p.node, at, p.by);
+        if at < lo { p.select(hi, to.0) } else { p.select(lo, to.1.max(hi)) }
+    }
+
+    /// The `Text` pressed last.
+    fn picked_label(&self) -> Option<&Picked> {
+        self.picked.as_ref().filter(|p| p.node.kind() == "Text")
+    }
+
+    fn unpick(&mut self) {
+        if self.picked_label().is_some_and(|p| p.node.state.borrow_mut().sel_anchor.take().is_some()) {
+            crate::reactive::changed();
+        }
+        self.picked = None;
+    }
+
+    /// Whether the mouse is over text that it can select: the window shows a text cursor there.
+    pub fn over_text(&self) -> bool {
+        match &self.dragging {
+            Some(d) => d.kind() == "Text" || is_text(d),
+            None => self.text_under.is_some() || self.hover.as_ref().is_some_and(is_text),
+        }
+    }
+
     /// The left button went up: this is what clicks.
     pub fn pointer_up(&mut self, x: f32, y: f32) {
-        self.dragging = None;
+        let text = self.dragging.take().is_some_and(|d| d.kind() == "Text");
+        // What selected a text is not a click on the card around it.
+        let selected = text && self.picked.as_ref().is_some_and(|p| p.range().is_some_and(|range| range != p.from));
         if let Some(p) = self.pressed.take() {
             if p.kind() == "Button" {
                 p.set_internal("pressed", Value::Bool(false));
             }
-            if p.geom.get().contains(x, y) {
+            if p.geom.get().contains(x, y) && !selected {
                 self.activate(&p);
             }
         }
@@ -466,12 +622,67 @@ impl Ui {
 
     /// Put the keyboard on an element.
     pub fn focus_on(&mut self, n: &NodeRc) {
+        self.unpick();
         if let Some(old) = self.focus.take() {
             old.set_internal("focused", Value::Bool(false));
         }
         n.set_internal("focused", Value::Bool(true));
         self.focus = Some(n.clone());
         flush();
+    }
+
+    /// The element that the keyboard works on.
+    #[cfg(any(browser, reader))]
+    pub(crate) fn focused(&self) -> Option<&NodeRc> {
+        self.focus.as_ref()
+    }
+
+    /// Focus for a reader without a mouse.
+    #[cfg(any(browser, reader, test))]
+    pub(crate) fn focus_by_name(&mut self, n: &NodeRc) {
+        if !focusable(n) || self.focus.as_ref().is_some_and(|f| Rc::ptr_eq(f, n)) {
+            return;
+        }
+        crate::node::set_focus_visible(true);
+        if is_text(n) {
+            let end = n.text("text").len();
+            let mut st = n.state.borrow_mut();
+            (st.caret, st.sel_anchor) = (end, None);
+        }
+        self.focus_on(n);
+    }
+
+    /// What a click does, without a place: a screen reader names the element, `option` of its list
+    /// if it is a ComboBox.
+    #[cfg(any(browser, reader, test))]
+    pub(crate) fn press_by_name(&mut self, n: &NodeRc, option: Option<usize>) {
+        self.hide_tooltip();
+        let open = self.open_combo.clone();
+        self.close_combo();
+        if let Some(c) = open.filter(|c| Rc::ptr_eq(c, n)) {
+            if let Some(i) = option {
+                choose(&c, i);
+            }
+        } else if n.kind() == "Tab" {
+            if let Some(view) = n.parent().filter(|v| v.get("enabled").as_bool())
+                && let Some(i) = view.children().iter().filter(|c| c.kind() == "Tab").position(|c| Rc::ptr_eq(c, n))
+            {
+                open_tab(&view, i);
+            }
+        } else if n.get("enabled").as_bool() {
+            self.focus_by_name(n);
+            self.activate(n);
+        }
+        flush();
+    }
+
+    /// Move a Slider to a value.
+    #[cfg(any(browser, reader, test))]
+    pub(crate) fn slide_by_name(&mut self, n: &NodeRc, value: f64) {
+        if n.kind() == "Slider" && n.get("enabled").as_bool() {
+            slide_to(n, value.clamp(n.real("min") as f64, n.real("max").max(n.real("min")) as f64));
+            flush();
+        }
     }
 
     /// The caret, if text can be typed now: where an input method opens its list.
@@ -522,7 +733,7 @@ impl Ui {
         let t = f.text("text");
         let (lo, hi) = selection_range(&f, &t).unwrap_or_else(|| (caret_in(&f, &t), caret_in(&f, &t)));
         edit(&f, &t, lo, hi, &s);
-        join(&f, s.chars().all(crate::code::is_word));
+        join(&f, s.chars().all(text::is_word));
         flush();
     }
 
@@ -550,6 +761,9 @@ impl Ui {
                 c.set_internal("open", Value::Bool(true));
             }
             flush();
+            return;
+        }
+        if self.picked_key(&k) {
             return;
         }
         let Some(f) = self.focus.clone() else {
@@ -589,9 +803,6 @@ impl Ui {
         join(&f, false);
         let t = f.text("text");
         let mut caret = caret_in(&f, &t);
-        // By whole signs: a letter with its accents, an emoji of several parts.
-        let prev = |i: usize| t[..i].grapheme_indices(true).next_back().map_or(0, |(j, _)| j);
-        let next = |i: usize| i + t[i..].graphemes(true).next().map_or(0, str::len);
         let sel = selection_range(&f, &t);
         // What typed or pasted text takes the place of.
         let (lo, hi) = sel.unwrap_or((caret, caret));
@@ -599,23 +810,6 @@ impl Ui {
         let mut change = None;
         let mut anchor = f.state.borrow().sel_anchor;
         match k {
-            // Shift+move extends the selection (starting one at the caret if none is active).
-            Key::SelectLeft => {
-                anchor = anchor.or(Some(caret));
-                caret = prev(caret);
-            }
-            Key::SelectRight => {
-                anchor = anchor.or(Some(caret));
-                caret = next(caret);
-            }
-            Key::SelectHome => {
-                anchor = anchor.or(Some(caret));
-                caret = 0;
-            }
-            Key::SelectEnd => {
-                anchor = anchor.or(Some(caret));
-                caret = t.len();
-            }
             Key::SelectAll => {
                 anchor = Some(0);
                 caret = t.len();
@@ -659,34 +853,29 @@ impl Ui {
             // Left/Right collapse a selection to its near/far edge instead of moving.
             Key::Left if sel.is_some() => caret = lo,
             Key::Right if sel.is_some() => caret = hi,
-            Key::Backspace if caret > 0 => change = Some((prev(caret), caret, String::new())),
-            Key::Delete if caret < t.len() => change = Some((caret, next(caret), String::new())),
-            Key::Left => caret = prev(caret),
-            Key::Right => caret = next(caret),
-            Key::Home => caret = 0,
-            Key::End => caret = t.len(),
+            Key::Backspace if caret > 0 => change = Some((text::sign_before(&t, caret), caret, String::new())),
+            Key::Delete if caret < t.len() => change = Some((caret, text::sign_after(&t, caret), String::new())),
             Key::Enter if f.kind() == "TextArea" => change = Some((lo, hi, "\n".into())),
             Key::Enter => f.emit("accepted", &[Value::str(&t)]),
             // Space types a literal space (it arrives as a named key, not as text input).
             Key::Space => change = Some((lo, hi, " ".into())),
-            Key::Up | Key::Down if f.kind() == "TextArea" => {
-                let r = f.geom.get();
-                let mut st = f.state.borrow_mut();
-                let c = text::layout(&mut st.text_cache, text_key(&f, Some(r.w - 20.0)));
-                let (cx, cy) = text::caret_pos(c, caret);
-                let lh = text::line_height(c.key.size);
-                let ty = if k == Key::Up { cy - lh / 2.0 } else { cy + lh * 1.5 };
-                if ty >= 0.0 {
-                    caret = text::hit_pos(c, cx, ty);
-                }
-            }
+            // These move a list under the field.
+            Key::Up | Key::Down if f.kind() == "TextInput" => {}
             Key::Tab => self.focus_next(false),
             Key::BackTab => self.focus_next(true),
             Key::Escape => {
                 f.set_internal("focused", Value::Bool(false));
                 self.focus = None;
             }
-            _ => {}
+            _ => {
+                if let Some(to) = caret_after(&f, &t, caret, &k) {
+                    if extends(&k) {
+                        // From the caret if nothing is selected yet.
+                        anchor = anchor.or(Some(caret));
+                    }
+                    caret = to;
+                }
+            }
         }
         if let Some((lo, hi, new)) = change {
             edit(&f, &t, lo, hi, &new);
@@ -694,10 +883,7 @@ impl Ui {
             return;
         }
         // Selection-extending and copy keys keep the anchor; every other key collapses it.
-        let preserves = matches!(
-            k,
-            Key::SelectLeft | Key::SelectRight | Key::SelectHome | Key::SelectEnd | Key::SelectAll | Key::Copy
-        );
+        let preserves = extends(&k) || matches!(k, Key::SelectAll | Key::Copy);
         {
             let mut st = f.state.borrow_mut();
             st.caret = caret;
@@ -705,6 +891,30 @@ impl Ui {
         }
         f.set_internal("text", Value::str(&t)); // repaint caret
         flush();
+    }
+
+    /// A key for the `Text` pressed last; false if it has no use for it.
+    fn picked_key(&mut self, k: &Key) -> bool {
+        let Some(p) = self.picked_label() else { return false };
+        let (t, range) = (p.node.text("text"), p.range());
+        if extends(k) && (range.is_some() || p.keys) {
+            let to = caret_after(&p.node, &t, caret_in(&p.node, &t), k);
+            let anchor = p.node.state.borrow().sel_anchor;
+            if let (Some(to), Some(anchor)) = (to, anchor) {
+                p.select(anchor, to);
+            }
+            if let Some(p) = &mut self.picked {
+                p.keys = true;
+            }
+            return true;
+        }
+        match (k, range) {
+            (Key::Copy, Some((lo, hi))) => clipboard::set(&t[lo..hi]),
+            (Key::SelectAll, _) => p.select(0, t.len()),
+            (Key::Escape, Some(_)) => self.unpick(),
+            _ => return false,
+        }
+        true
     }
 
     /// Keyboard operation of a focused non-text control: move focus, activate, or drop focus.
@@ -743,21 +953,74 @@ impl Ui {
             None if backward => items.len() - 1,
             None => 0,
         };
+        self.unpick();
         let next = items[idx].clone();
         if let Some(old) = &self.focus {
             old.set_internal("focused", Value::Bool(false));
         }
         next.set_internal("focused", Value::Bool(true));
         if is_text(&next) {
-            next.state.borrow_mut().caret = next.text("text").len();
+            let end = next.text("text").len();
+            let mut st = next.state.borrow_mut();
+            (st.caret, st.sel_anchor) = (end, None);
         }
         self.focus = Some(next);
     }
 }
 
+/// Whether a key moves the end of the selection.
+fn extends(k: &Key) -> bool {
+    use Key::*;
+    matches!(
+        k,
+        SelectLeft
+            | SelectRight
+            | SelectWordLeft
+            | SelectWordRight
+            | SelectHome
+            | SelectEnd
+            | SelectDocHome
+            | SelectDocEnd
+            | SelectUp
+            | SelectDown
+    )
+}
+
+/// Where a key takes the caret in the text `t` of `n`; None if it does not move it.
+fn caret_after(n: &NodeRc, t: &str, caret: usize, k: &Key) -> Option<usize> {
+    Some(match k {
+        Key::Left | Key::SelectLeft => text::sign_before(t, caret),
+        Key::Right | Key::SelectRight => text::sign_after(t, caret),
+        Key::WordLeft | Key::SelectWordLeft => text::word_left(t, caret),
+        Key::WordRight | Key::SelectWordRight => text::word_right(t, caret),
+        Key::DocHome | Key::SelectDocHome => 0,
+        Key::DocEnd | Key::SelectDocEnd => t.len(),
+        Key::Home | Key::SelectHome => shaped(n, |c| text::line_ends(c, caret).0),
+        Key::End | Key::SelectEnd => shaped(n, |c| text::line_ends(c, caret).1),
+        Key::Up | Key::SelectUp => shaped(n, |c| text::line_beside(c, caret, true)),
+        Key::Down | Key::SelectDown => shaped(n, |c| text::line_beside(c, caret, false)),
+        _ => return None,
+    })
+}
+
+/// The text of `n` as it is on the screen.
+fn shaped<R>(n: &NodeRc, f: impl FnOnce(&text::TextCache) -> R) -> R {
+    let width = if n.kind() == "Text" { crate::paint::label_place(n).2 } else { n.geom.get().w - 20.0 };
+    f(text::layout(&mut n.state.borrow_mut().text_cache, text_key(n, Some(width))))
+}
+
+/// The byte of the text of `n` closest to a point of the window.
+fn index_at(n: &NodeRc, x: f32, y: f32) -> usize {
+    let (left, top, _) = if n.kind() == "Text" { crate::paint::label_place(n) } else { crate::paint::text_place(n) };
+    shaped(
+        n,
+        |c| if n.kind() == "TextInput" { text::hit_index(c, x - left) } else { text::hit_pos(c, x - left, y - top) },
+    )
+}
+
 /// The current text selection of `f` as a byte range `(lo, hi)` over `t`, or None when there is
 /// no selection (the anchor is unset or equal to the caret).
-fn selection_range(f: &NodeRc, t: &str) -> Option<(usize, usize)> {
+pub(crate) fn selection_range(f: &NodeRc, t: &str) -> Option<(usize, usize)> {
     let st = f.state.borrow();
     let caret = t.floor_char_boundary(st.caret);
     let anchor = t.floor_char_boundary(st.sel_anchor?);
@@ -804,10 +1067,21 @@ fn set_slider(n: &NodeRc, x: f32) {
     let r = n.geom.get();
     let (min, max) = (n.real("min") as f64, n.real("max") as f64);
     let t = ((x - r.x - 8.0) / (r.w - 16.0).max(1.0)).clamp(0.0, 1.0) as f64;
-    let v = min + (max - min) * t;
+    slide_to(n, min + (max - min) * t);
+}
+
+fn slide_to(n: &NodeRc, v: f64) {
     if (n.get("value").as_real() - v).abs() > f64::EPSILON {
         n.set_by_user("value", v);
         n.emit("moved", &[Value::Real(v)]);
+    }
+}
+
+/// Open tab `i` of a TabView.
+fn open_tab(n: &NodeRc, i: usize) {
+    if n.get("currentIndex").as_int() != i as i64 {
+        n.set_by_user("currentIndex", i as i64);
+        n.emit("changed", &[Value::Int(i as i64)]);
     }
 }
 
@@ -834,12 +1108,25 @@ fn scroller_at(n: &NodeRc, x: f32, y: f32) -> Option<NodeRc> {
     }
     let inner = laid_children(n).iter().rev().find_map(|c| scroller_at(c, x, y));
     inner.or_else(|| {
-        let can = n.kind() == "CodeEditor" || scrolls(n) && n.state.borrow().scroll_max > 0.0;
+        let can = match n.kind() {
+            "CodeEditor" => true,
+            "TextArea" => crate::paint::area_room(n) > 0.0,
+            _ => scrolls(n) && n.state.borrow().scroll_max > 0.0,
+        };
         (can && n.geom.get().contains(x, y)).then(|| n.clone())
     })
 }
 
-fn hit_in(n: &NodeRc, x: f32, y: f32, clip: Rect, found: &mut Option<NodeRc>) {
+/// What is at a point.
+#[derive(Default)]
+struct Under {
+    /// The interactive element.
+    element: Option<NodeRc>,
+    /// The selectable `Text`, if it is above that element.
+    text: Option<NodeRc>,
+}
+
+fn hit_in(n: &NodeRc, x: f32, y: f32, clip: Rect, found: &mut Under) {
     // `ink` covers the descendants: most rows of a long list end here.
     if !clip.contains(x, y) || !n.ink.get().contains(x, y) || !n.get("visible").as_bool() {
         return;
@@ -847,7 +1134,10 @@ fn hit_in(n: &NodeRc, x: f32, y: f32, clip: Rect, found: &mut Option<NodeRc>) {
     let r = n.geom.get();
     let header = n.kind() == "TabView" && Rect { h: TAB_HEADER, ..r }.contains(x, y);
     if (interactive(n) || header) && n.get("enabled").as_bool() && r.contains(x, y) {
-        *found = Some(n.clone());
+        *found = Under { element: Some(n.clone()), text: None };
+    }
+    if n.kind() == "Text" && n.get("selectable").as_bool() && n.get("enabled").as_bool() && r.contains(x, y) {
+        found.text = Some(n.clone());
     }
     if n.def.layout == weft_schema::Layout::Leaf {
         return;

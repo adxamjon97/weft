@@ -29,7 +29,7 @@ pub fn t(ru: &str) -> String {
     TEXTS.iter().find(|r| r[0] == ru).map_or_else(|| ru.to_string(), |r| r[col].to_string())
 }
 
-/// [Русский, O'zbekcha, English]
+/// [Русский, Özbekça, English]
 const TEXTS: &[[&str; 3]] = &[
     ["Документация", "Hujjatlar", "Docs"],
     ["Обзор", "Umumiy köriniş", "Overview"],
@@ -43,7 +43,7 @@ const TEXTS: &[[&str; 3]] = &[
     ["Ничего не найдено", "Heç narsa topilmadi", "Nothing found"],
     ["Элементы", "Elementlar", "Elements"],
     ["Темы и каталог", "Mavzular va katalog", "Themes and catalog"],
-    ["English, русский и o‘zbek", "English, русский va o‘zbek", "English, Russian and Uzbek"],
+    ["English, русский и özbek", "English, русский va özbek", "English, Russian and Uzbek"],
     ["Запуск с hot reload:", "Hot reload bilan işga tuşiriş:", "Run with hot reload:"],
     [
         "Каждый пример — настоящий файл из <code>examples/</code>; при сборке сайта он компилируется, а картинку рисует сам Weft.",

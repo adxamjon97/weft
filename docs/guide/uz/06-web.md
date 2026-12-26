@@ -1,13 +1,14 @@
 # Maqsadlar
 
-Bitta `.weft` UI, uni yetkazişning uç yöli: native binar, statik veb-sahifa yoki
-interaktiv veb-sahifa. Barçasini aynan şu bitta fayl beradi.
+Bitta `.weft` UI, uni yetkazişning tört yöli: native binar, statik veb-sahifa,
+interaktiv veb-sahifa yoki dasturning özi brauzerda.
 
 | Maqsad | Buyruq | Natija |
 |---|---|---|
 | Native ilova | `weft build --native app.weft` | kiçik, stripdagi ijroiy fayl |
 | Statik veb | `weft build --web app.weft` | bitta mustaqil HTML-fayl (suratdek) |
 | Jonli veb | `weft build --web --live app.weft` | brauzerda işlaydigan bitta HTML-fayl |
+| Dastur brauzerda | `weft build --browser my-app` | Rust kodi bilan butun dastur bor sahifa (WebAssembly) |
 
 ## Native yiğiş
 
@@ -18,7 +19,7 @@ optimallaştirilgan: `opt-level = "z"` (layout va çizişda 3), linkovka bosqiç
 
 ```sh
 weft build --native app.weft
-# wrote app (5.2 MB, native release)
+# wrote app (6.6 MB, native release)
 ```
 
 Opsiyalar:
@@ -27,12 +28,12 @@ Opsiyalar:
 |---|---|
 | `-o <nom>` | çiqiş binarining nomi (standart — fayl nomining asosi) |
 | `--no-svg` | SVG-backendni oliş — SVG va ikonkalar kerak bölmasa ~1 MB kiçikroq |
-| `--features a,b` | feature röyxatini özingiz beriş (`window`, `dialogs`, `svg`, `gpu`, `net`, `svg-text`); bayroqsiz `gpu` va `net` dasturga kerak bölganda qöşiladi |
+| `--features a,b` | feature röyxatini özingiz beriş (`window`, `dialogs`, `svg`, `gpu`, `net`, `accessibility`, `svg-text`); bayroqsiz `gpu` va `net` dasturga kerak bölganda qöşiladi |
 | `--no-build` | faqat cargo-loyihani `.weft-build/` ga yoziş, kompilyatsiya qilmaslik |
 
 ```sh
 weft build --native app.weft --no-svg -o myapp
-# wrote myapp (4.4 MB, native release)
+# wrote myapp (5.5 MB, native release)
 ```
 
 Içida bu buyruq faylni va u import qiladigan hamma narsani kiçik cargo-kreytga
@@ -109,11 +110,51 @@ Hamma narsa bitta faylda, şu bois uni tögridan-tögri oçiş yoki istalgan sta
 xostingga qöyiş mumkin. Native backend talab qiladigan elementlar (`Viewport3D`
 / `gpu` va şeyderlar) veb-maqsadga kirmaydi.
 
+## Dastur brauzerda
+
+`weft build --browser` butun dasturni Rust kodi bilan birga WebAssemblyga
+yiğadi. Sahifa oynadagi rasmning özini körsatadi: barça elementlar, `Canvas` va
+mavzular işlaydi, çunki bu öşa kodning özi. Loyiha papkasi yoki `.weft` fayl beriladi.
+
+```sh
+rustup target add wasm32-unknown-unknown   # bir marta
+weft build --browser my-app -o web         # web/index.html va web/app.wasm
+```
+
+Papkani istalgan veb-server beradi; diskdan oçilsa, işga tuşmaydi. Eng kiçik
+dastur 3 MB atrofida, siqilganda (`gzip`) 1,2 MB.
+
+Dasturning Rust kodi özgarmaydi, faqat sahifada yöq narsalar bundan mustasno:
+
+- oqimlar (threads) va `std::fs` yöq. `Http`, `WebSocket` va `@persist` işlaydi;
+  saqlangan narsa brauzerning `localStorage` xotirasida turadi;
+- `FileDialog` brauzerning öz oynasini oçadi, faqat bosiş yoki tugmadan keyin.
+  Dastur diskdagi joyni emas, nomni oladi: `weft::page::read(path)` tanlangan fayl
+  içidagini beradi, `weft::page::save(name, data)` faylni yuklab olişga beradi.
+  `"folder"` rejimi yöq: `onCancelled` keladi;
+- `weft::page::fetch(method, url, headers, body, |answer| ...)` tarmoqdan söraydi,
+  `weft::page::address()` sahifa manzilini, `weft::page::minutes_from_utc(at)` esa
+  vaqt mintaqasini beradi;
+- `run()` darhol qaytadi, oyna esa işlaşda davom etadi;
+- içki şriftlarda yöq harflarni (emoji, xitoyça, arabça va boşqalar) brauzer
+  öquvçining şriftlari bilan çizadi.
+
+Bunday joylar `#[cfg(target_arch = "wasm32")]` bilan ajratiladi.
+
+Sahifa bitta rasm qilib çiziladi, lekin yonida ekrandagi narsalarning körinmas
+nusxasi turadi: matnlar, tugmalar, maydonlar, röyxatlar va dialoglar, nomi va holati
+bilan. Uni ekran öquvçi dasturlar öqiydi, u orqali bosadi va tanlaydi, brauzer
+qidiruvi esa körinib turgan matnlarni topadi. Element `accessibleName` bilan ataladi; u
+yöq bölsa öz matni, keyin `tooltip`, maydon esa `placeholder` bilan ham, şuning uçun
+faqat ikonkali tugmalarga va surgiçlarga `accessibleName` bering. Oynada `onShortcut` bölsa, Ctrl+F dasturga
+tegadi. Qidiruv tizimlari hali ham heç narsa topmaydi: bu muhim bölsa, jonli vebni oling.
+
 ## Qaysini tanlaş
 
 - Maşinada işlaydigan ilovani yetkaziş → **native yiğiş** (`--native`, yoki
   haqiqiy loyiha uçun `weft new` + `cargo build --release`).
 - Ekranning aniq surati, interaktivsiz → **statik veb**.
 - Vebda örnatişsiz interaktiv UI → **jonli veb**.
+- Öşa dasturning özi, Rust kodi bilan, brauzerda → **`--browser`**.
 
 Keyingisi: [Weft Studio](07-studio.md) → [Rust bilan işlaş](08-rust.md).

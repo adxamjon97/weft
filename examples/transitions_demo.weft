@@ -8,7 +8,7 @@ Window {
   width: 360
   height: 320
   padding: 20
-  property list<string> items: ["Birinchi", "Ikkinchi", "Uchinchi", "To'rtinchi"]
+  property list<string> items: ["Birinçi", "Ikkinçi", "Uçinçi", "Törtinçi"]
   property int count: 4
 
   Column {
@@ -23,14 +23,14 @@ Window {
     Row {
       spacing: 8
       Button {
-        text: "Qo'shish"
+        text: "Qöşiş"
         onClicked: {
           count = count + 1
           items = append(items, "Karta " + count)
         }
       }
       Button {
-        text: "Olib tashlash"
+        text: "Olib taşlaş"
         onClicked: {
           if items.length > 0 {
             items = without(items, items[items.length - 1])

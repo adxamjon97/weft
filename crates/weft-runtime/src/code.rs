@@ -6,16 +6,17 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
-use std::time::{Duration, Instant};
 
 use cosmic_text::{Attrs, Buffer, Color, Family, Metrics, Shaping, Wrap};
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
+use crate::autoscroll::Content;
 use crate::clipboard;
 use crate::history::{Edit, History};
 use crate::node::{NodeRc, Rect};
 use crate::paint::Painter;
+use crate::text::{self, is_word};
 use crate::ui::Key;
 use crate::value::Value;
 
@@ -63,7 +64,7 @@ pub struct Code {
     reveal: bool,
     debug_line: i64,
     drag: Drag,
-    click: Option<(Instant, Pos, u8)>,
+    clicks: text::Clicks<Pos>,
     shaped: HashMap<u64, Buffer>,
 }
 
@@ -81,7 +82,7 @@ impl Default for Code {
             reveal: false,
             debug_line: 0,
             drag: Drag::No,
-            click: None,
+            clicks: text::Clicks::default(),
             shaped: HashMap::new(),
         }
     }
@@ -110,10 +111,6 @@ fn column(line: &str, at: usize) -> usize {
 /// The byte closest to a column on the screen.
 fn byte_at(line: &str, col: f32) -> usize {
     cells(line).find(|(.., from, to)| col < (from + to) as f32 / 2.0).map_or(line.len(), |x| x.0)
-}
-
-pub(crate) fn is_word(c: char) -> bool {
-    c.is_alphanumeric() || c == '_'
 }
 
 fn indent(line: &str) -> &str {
@@ -225,14 +222,7 @@ impl Code {
         if p.1 == 0 {
             return self.left(p);
         }
-        let s = self.lines[p.0][..p.1].trim_end();
-        let word = s.chars().last().is_some_and(is_word);
-        let rest = if word {
-            s.trim_end_matches(is_word)
-        } else {
-            s.trim_end_matches(|c: char| !is_word(c) && !c.is_whitespace())
-        };
-        (p.0, rest.len())
+        (p.0, text::word_left(&self.lines[p.0], p.1))
     }
 
     fn word_right(&self, p: Pos) -> Pos {
@@ -240,21 +230,13 @@ impl Code {
         if p.1 == line.len() {
             return self.right(p);
         }
-        let s = &line[p.1..];
-        let word = s.chars().next().is_some_and(is_word);
-        let rest = if word {
-            s.trim_start_matches(is_word)
-        } else {
-            s.trim_start_matches(|c: char| !is_word(c) && !c.is_whitespace())
-        };
-        (p.0, line.len() - rest.trim_start().len())
+        (p.0, text::word_right(line, p.1))
     }
 
     /// The word around a place.
     fn word(&self, p: Pos) -> (Pos, Pos) {
         let l = &self.lines[p.0];
-        let a = l[..p.1].trim_end_matches(is_word).len();
-        let b = l.len() - l[p.1..].trim_start_matches(is_word).len();
+        let (a, b) = text::word(l, p.1);
         ((p.0, a), (p.0, b))
     }
 
@@ -397,6 +379,17 @@ pub fn complete(n: &NodeRc, back: usize, text: &str) {
         c.reveal = true;
     });
     publish(n, true);
+}
+
+/// The lines that can be seen.
+#[cfg(any(browser, reader, test))]
+pub(crate) fn text_in_sight(n: &NodeRc) -> String {
+    with(n, |c| {
+        let h = look(n, c.lines.len()).cell.1;
+        let first = ((c.scroll.1 / h) as usize).min(c.lines.len() - 1);
+        let last = first + (n.geom.get().h / h) as usize + 2;
+        c.lines[first..last.min(c.lines.len())].join("\n")
+    })
 }
 
 /// The place of the caret in the window: a list of completions opens under it.
@@ -647,7 +640,31 @@ fn bar_to(n: &NodeRc, c: &mut Code, y: f32) {
     c.scroll.1 = ((y - r.y) / r.h.max(1.0)).clamp(0.0, 1.0) * scroll_max(n, c);
 }
 
-pub(crate) fn pointer_down(n: &NodeRc, x: f32, y: f32) {
+/// Whether the mouse is selecting text.
+pub(crate) fn selecting(n: &NodeRc) -> bool {
+    with(n, |c| c.drag == Drag::Select)
+}
+
+/// The text for a selection that goes past the edge: down to the last line, and to the end of the
+/// line with the caret.
+pub(crate) fn content(n: &NodeRc) -> Content {
+    let r = n.geom.get();
+    with(n, |c| {
+        let k = look(n, c.lines.len());
+        let view = Rect { x: r.x + k.gutter, w: (r.w - k.gutter - BAR_W).max(k.cell.0), ..r };
+        let line = &c.lines[c.caret.0];
+        let wide = (column(line, line.len()) + 4) as f32 * k.cell.0;
+        let high = c.lines.len() as f32 * k.cell.1;
+        Content { view, at: c.scroll, max: ((wide - view.w).max(0.0), (high - view.h).max(0.0)) }
+    })
+}
+
+pub(crate) fn scroll_to(n: &NodeRc, x: f32, y: f32) {
+    with(n, |c| c.scroll = (x, y));
+}
+
+/// `extend`: with Shift, the selection goes on to this place.
+pub(crate) fn pointer_down(n: &NodeRc, x: f32, y: f32, extend: bool) {
     let r = n.geom.get();
     let mut gutter = None;
     with(n, |c| {
@@ -662,15 +679,15 @@ pub(crate) fn pointer_down(n: &NodeRc, x: f32, y: f32) {
             gutter = Some(p.0 as i64 + 1);
             return;
         }
-        let now = Instant::now();
-        let times = match c.click {
-            Some((t, q, k)) if q == p && now - t < Duration::from_millis(400) => k % 3 + 1,
-            _ => 1,
-        };
-        c.click = Some((now, p, times));
         c.drag = Drag::Select;
         c.history.join = false;
         c.goal = None;
+        if extend {
+            c.anchor.get_or_insert(c.caret);
+            c.caret = p;
+            return;
+        }
+        let times = c.clicks.press(p);
         (c.anchor, c.caret) = match times {
             2 => {
                 let (a, b) = c.word(p);
@@ -700,7 +717,6 @@ pub(crate) fn pointer_drag(n: &NodeRc, x: f32, y: f32) {
             let p = at(c, n, x, y);
             let moved = p != c.caret;
             c.caret = p;
-            c.reveal = true;
             moved
         }
     });
@@ -771,7 +787,7 @@ pub(crate) fn paint(p: &mut Painter, n: &NodeRc, r: Rect, opacity: f32) {
             if y < c.scroll.1 - r.h || y > c.scroll.1 + 2.0 * r.h {
                 c.scroll.1 = y - r.h / 2.0;
             }
-            c.scroll.1 = c.scroll.1.clamp((y + 2.0 * lh - r.h).max(0.0), y);
+            c.scroll.1 = c.scroll.1.max(y + 2.0 * lh - r.h).min(y);
             // the start of the lines comes back as soon as the caret fits beside it
             let right = (caret_x + 4.0 * cw - view).max(0.0);
             c.scroll.0 = if right == 0.0 { 0.0 } else { c.scroll.0.clamp(right, (caret_x - 2.0 * cw).max(right)) };

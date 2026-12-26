@@ -25,6 +25,9 @@ pub enum Value {
     Map(Rc<Vec<(Rc<str>, Value)>>),
 }
 
+/// Past every screen, and still few enough pixels for an `i32` at any scale.
+const FAR: f64 = 1e8;
+
 impl Value {
     /// A string value.
     pub fn str(s: impl AsRef<str>) -> Value {
@@ -49,11 +52,12 @@ impl Value {
     }
     /// `None` for an unset ("auto") size.
     pub fn as_len(&self) -> Option<f32> {
-        match self {
-            Value::Int(v) => Some(*v as f32),
-            Value::Real(v) => Some(*v as f32),
-            _ => None,
-        }
+        matches!(self, Value::Int(_) | Value::Real(_)).then(|| self.as_px())
+    }
+    /// As a length or a place in logical pixels: always a number, and never too far for whole pixels.
+    pub fn as_px(&self) -> f32 {
+        let v = crate::theme::resolve_real(self.as_real());
+        if v.is_nan() { 0.0 } else { v.clamp(-FAR, FAR) as f32 }
     }
     /// `true` only for the value `true`.
     pub fn as_bool(&self) -> bool {

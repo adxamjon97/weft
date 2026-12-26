@@ -524,3 +524,19 @@ fn a_slot_may_be_deep_inside_a_component() {
         assert!(weft_interp::load("t", &src).err().unwrap().contains("`Slot` cannot be inside"));
     }
 }
+
+/// Kept apart from `label`, a name that many components give to a property of their own.
+#[test]
+fn a_component_may_name_itself_to_screen_readers() {
+    let src = "component Stat: Rectangle { property int label: 1; accessibleName: \"Total {label}\"\n Text { text: \"{label}\" } }
+    Window { Stat { id: stat; label: 7 } }";
+    let mut ui = Ui::new(weft_interp::load("t", src).unwrap());
+    ui.update();
+    let stat = by_id(&ui, "stat");
+    assert_eq!(stat.text("accessibleName"), "Total 7");
+    stat.set("label", 8i64);
+    ui.update();
+    assert_eq!(stat.text("accessibleName"), "Total 8");
+    let e = weft_interp::load("t", "Window { Row { accessibleName: \"a\" } }").err().unwrap();
+    assert!(e.contains("`Row` has no property `accessibleName`"), "{e}");
+}

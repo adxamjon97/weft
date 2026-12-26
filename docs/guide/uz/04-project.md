@@ -7,14 +7,15 @@ Flutter + GetX'dagi kabi: har bir komponentning öz papkasi bor, içida uning fa
 ```
 my-app/
   main.weft                  // ilova oynasi
-  components/                // import'siz o'zi ulanadi
+  components/                // import'siz özi ulanadi
     stat_card/
       stat_card.weft         // komponent interfeysi
       stat_card.logic.weft   // mantiq (0.3 versiyadan)
       stat_card.style.weft   // uslublar (0.3 versiyadan)
-    badge.weft               // kichik komponent — shunchaki fayl
+    badge.weft               // kiçik komponent — şunçaki fayl
   widgets/
     header.weft              // import orqali ulanadi
+    layout.weft
   shaders/
     plasma.wgsl
 ```
@@ -28,11 +29,11 @@ my-app/
 ## import
 
 ```weft
-import "widgets/header.weft"                        // fayldagi hamma narsa
-import { Header, Footer } from "widgets/layout.weft"  // faqat shu komponentlar
-import { Header as TopBar } from "widgets/layout.weft" // boshqa nom bilan
-import "widgets"                                    // papka: pastga qarang
-import "../shared/buttons.weft"                     // yo'l — joriy fayldan
+import "widgets/header.weft"                          // fayldagi hamma narsa
+import { Toolbar, Footer } from "widgets/layout.weft" // faqat şu komponentlar
+import { Sidebar as Menu } from "widgets/layout.weft"  // boşqa nom bilan
+import "widgets"                                      // papka: pastga qarang
+import "../shared/buttons.weft"                       // yöl — joriy fayldan
 
 Window {
   Header {
@@ -49,7 +50,7 @@ Papkadan nima olinadi:
 - aks holda — papkadagi har bir `*.weft` va har bir içki papka xuddi şu qoida böyiça;
 - `*.logic.weft` va `*.style.weft` öz `*.weft`i bilan birga ulanadi (0.3 versiyadan), alohida interfeys sifatida olinmaydi.
 
-`{ ... }` bilan fayldan faqat sanab ötilgan nomlar körinadi; öşa faylning boşqa komponentlari körinmaydi (lekin faylning özi ulardan odatdagidek foydalanadi). Bunday nom bölmasa — maslahatli yiğiş xatosi: ``error: `layout.weft` has no component `Hedaer` (did you mean `Header`?)``. `components/`dagi komponentlar `import`siz hamma joyda körinadi.
+`{ ... }` bilan fayldan faqat sanab ötilgan nomlar körinadi; öşa faylning boşqa komponentlari körinmaydi (lekin faylning özi ulardan odatdagidek foydalanadi). Bunday nom bölmasa — maslahatli yiğiş xatosi: ``error: `layout.weft` has no component `Tolbar` (did you mean `Toolbar`?)``. `components/`dagi komponentlar `import`siz hamma joyda körinadi. Loyihada bir xil nomli ikki komponent xato; `as` ulardan biriga boşqa nom beradi.
 
 Alohida `use` sözi yöq: mantiq, modellar va funksiyalar (0.3 versiyadan) ham xuddi şunday ulanadi — `import { Users } from "users/users.logic.weft"`.
 

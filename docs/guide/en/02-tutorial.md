@@ -15,7 +15,7 @@ mkdir tips && cd tips
 weft run main.weft
 ```
 
-Put a window into `main.weft` and save. The preview updates by itself:
+There is no `main.weft` yet, and the preview says so. Put a window into the file and save, and the preview updates by itself:
 
 ```weft
 Window {
@@ -61,7 +61,7 @@ Window {
 
 ### 3. Handlers
 
-Buttons change the state in `onClicked`:
+Buttons change the state in `onClicked`. Add this row to the `Column`, below the `Slider`:
 
 ```weft
 Row {
@@ -264,7 +264,7 @@ The same app can be written in another language. `weft fmt --lang ru .` rewrites
 
 ### 10. A program
 
-`weft render main.weft -o tips.png` draws the window into a picture. `weft build --native main.weft -o tips` makes a program of it and of everything it uses: one small executable (Rust has to be installed). To add Rust code of your own, put the files into a Rust project (see [Rust](08-rust.md)).
+`weft render main.weft -o tips.png` draws the window into a picture. `weft build --native main.weft -o tips` makes a program of it and of everything it uses: one small executable (Rust has to be installed; until the first release `WEFT_PATH` says where the Weft folder is, see [Getting started](01-start.md#a-rust-program)). To add Rust code of your own, put the files into a Rust project (see [Rust](08-rust.md)).
 
 ### 11. With an AI assistant
 

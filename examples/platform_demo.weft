@@ -23,7 +23,7 @@ Window {
       }
     } else {
       Text {
-        text: "Boshqa"
+        text: "Boşqa"
         color: white
         font.size: 18
       }

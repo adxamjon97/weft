@@ -30,9 +30,13 @@ fn mix(a: u32, b: u32, t: f32) -> Value {
     Value::Color(ch(24) | ch(16) | ch(8) | ch(0))
 }
 
+/// The most bytes that `repeat` makes.
+const LONGEST_REPEAT: usize = 16 << 20;
+
 pub fn call(name: &str, a: &[Value]) -> Value {
     let r = |i: usize| a.get(i).map_or(0.0, |v| v.as_real());
     let f = |i: usize| r(i) as f32;
+    let px = |i: usize| a.get(i).map_or(0.0, Value::as_px);
     let color = |i: usize| crate::theme::watch_color(a[i].as_color());
     match name {
         "min" => Value::Real(r(0).min(r(1))),
@@ -47,7 +51,7 @@ pub fn call(name: &str, a: &[Value]) -> Value {
         "pow" => Value::Real(r(0).powf(r(1))),
         "atan2" => Value::Real(r(0).atan2(r(1))),
         "sign" => Value::Real(r(0).signum()),
-        "clamp" => Value::Real(r(0).clamp(r(1), r(2))),
+        "clamp" => Value::Real(r(0).max(r(1)).min(r(2))),
         "lerp" => Value::Real(r(0) + (r(1) - r(0)) * r(2)),
         "upper" => Value::str(a.first().map(|v| v.as_str().to_uppercase()).unwrap_or_default()),
         "lower" => Value::str(a.first().map(|v| v.as_str().to_lowercase()).unwrap_or_default()),
@@ -104,7 +108,11 @@ pub fn call(name: &str, a: &[Value]) -> Value {
         "repeat" => {
             let s = a.first().map(|v| v.as_str()).unwrap_or("");
             let n = a.get(1).map(|v| v.as_int()).unwrap_or(0).max(0) as usize;
-            Value::str(s.repeat(n))
+            let most = LONGEST_REPEAT / s.len().max(1);
+            if n > most && !s.is_empty() {
+                eprintln!("weft: `repeat` {n} times is cut to {most}");
+            }
+            Value::str(s.repeat(n.min(most)))
         }
         "substring" => {
             let s = a.first().map(|v| v.as_str()).unwrap_or("");
@@ -132,27 +140,13 @@ pub fn call(name: &str, a: &[Value]) -> Value {
                 2 => (a[0].as_int(), a[1].as_int(), 1),
                 _ => (a[0].as_int(), a[1].as_int(), a.get(2).map(|v| v.as_int()).unwrap_or(1)),
             };
-            let mut out = Vec::new();
-            if step > 0 {
-                let mut i = start;
-                while i < end {
-                    out.push(Value::Int(i));
-                    i += step;
-                }
-            } else if step < 0 {
-                let mut i = start;
-                while i > end {
-                    out.push(Value::Int(i));
-                    i += step;
-                }
-            }
-            crate::ops::list(out)
+            crate::ops::list(crate::ops::range(start, end, step))
         }
         // List helpers. `sum` keeps integers integral; the rest work over the list's elements.
         "sum" => {
             let xs = a.first().map(|v| v.as_list()).unwrap_or_default();
             if !xs.is_empty() && xs.iter().all(|v| matches!(v, Value::Int(_))) {
-                Value::Int(xs.iter().map(|v| v.as_int()).sum())
+                Value::Int(xs.iter().fold(0, |sum, v| sum.wrapping_add(v.as_int())))
             } else {
                 Value::Real(xs.iter().map(|v| v.as_real()).sum())
             }
@@ -235,7 +229,7 @@ pub fn call(name: &str, a: &[Value]) -> Value {
             Value::Bool(false)
         }
         "line" => {
-            canvas_cmd(DrawCmd::Line(f(0), f(1), f(2), f(3)));
+            canvas_cmd(DrawCmd::Line(px(0), px(1), px(2), px(3)));
             Value::Void
         }
         "polyline" => {
@@ -244,11 +238,11 @@ pub fn call(name: &str, a: &[Value]) -> Value {
             Value::Void
         }
         "rect" => {
-            canvas_cmd(DrawCmd::Rect(f(0), f(1), f(2), f(3)));
+            canvas_cmd(DrawCmd::Rect(px(0), px(1), px(2), px(3)));
             Value::Void
         }
         "circle" => {
-            canvas_cmd(DrawCmd::Circle(f(0), f(1), f(2)));
+            canvas_cmd(DrawCmd::Circle(px(0), px(1), px(2)));
             Value::Void
         }
         "fill" => {
@@ -256,7 +250,7 @@ pub fn call(name: &str, a: &[Value]) -> Value {
             Value::Void
         }
         "stroke" => {
-            canvas_cmd(DrawCmd::Stroke(a[0].as_color(), f(1)));
+            canvas_cmd(DrawCmd::Stroke(a[0].as_color(), px(1)));
             Value::Void
         }
         _ => Value::Void,
@@ -283,6 +277,15 @@ mod list_builtin_tests {
     fn index_of_on_list() {
         assert_eq!(call("indexOf", &[ints(&[5, 6, 7]), Value::Int(7)]), Value::Int(2));
         assert_eq!(call("indexOf", &[ints(&[5, 6, 7]), Value::Int(1)]), Value::Int(-1));
+    }
+
+    #[test]
+    fn numbers_without_sense() {
+        let most = i64::MAX;
+        assert_eq!(call("clamp", &[Value::Int(1), Value::Int(5), Value::Int(2)]).as_real(), 2.0);
+        assert_eq!(call("sum", &[ints(&[most, 1])]), Value::Int(i64::MIN));
+        assert_eq!(call("range", &[Value::Int(most - 1), Value::Int(most), Value::Int(9)]), ints(&[most - 1]));
+        assert!(call("repeat", &[Value::str("ab"), Value::Int(most)]).as_str().len() < 1 << 25);
     }
 
     #[test]

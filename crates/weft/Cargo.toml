@@ -19,6 +19,8 @@ default = ["window", "svg", "dialogs"]
 window = ["weft-runtime/window"]
 # The FileDialog element.
 dialogs = ["weft-runtime/dialogs"]
+# Screen readers see the elements of the window.
+accessibility = ["weft-runtime/accessibility"]
 gpu = ["weft-runtime/gpu"]
 # The Http and WebSocket elements. Off: they stay idle.
 net = ["weft-runtime/net"]

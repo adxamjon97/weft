@@ -1,0 +1,148 @@
+// A program for `weft build --browser`, driven by scripts/live/window.mjs. The page is one picture,
+// so what the program knows is told in the title.
+Window {
+  id: root
+  width: 640
+  height: 480
+  minWidth: 500
+  title: "{field.text}|{count}|{keys}|{answer.status} {answer.response}|{beats}|{round(list.scrollY)}|{root.width}x{root.height}|{line.connected} {line.message}|{visits}|{chosenNames}|{agree.checked} {round(volume.value)} {size.currentIndex} {tabs.currentIndex}"
+  property int count: 0
+  property int beats: 0
+  @persist property int visits: 0
+  property string keys
+  property string chosenNames: join(files.paths, " ")
+  signal chosen(string path)
+  onShortcut(key): keys = "{keys}{key};"
+
+  Http {
+    id: answer
+    url: count > 0 ? "/answer" : ""
+    method: "POST"
+    headers: ["X-Asked: weft"]
+    body: "да"
+  }
+  Timer {
+    interval: 50
+    running: beats < 3
+    onTick(n): beats = n
+  }
+  TextInput {
+    id: field
+    x: 20
+    y: 20
+    width: 200
+    height: 40
+    placeholder: "Имя"
+  }
+  Rectangle {
+    x: 20
+    y: 80
+    width: 100
+    height: 40
+    color: "#c02020"
+    accessibleName: "Нажато {count}"
+    tooltip: "Считает нажатия"
+    onClicked: {
+      count += 1
+      visits += 1
+    }
+  }
+  WebSocket {
+    id: line
+    url: "/talk"
+    send: count > 0 ? "да {count}" : "early"
+  }
+  Rectangle {
+    x: 140
+    y: 80
+    width: 80
+    height: 40
+    color: "#2060c0"
+    tooltip: "Открыть файлы"
+    onClicked: files.open = true
+  }
+  FileDialog {
+    id: files
+    multiple: true
+    extensions: ["txt"]
+    onAccepted(path): root.chosen(path)
+  }
+  Text {
+    x: 300
+    y: 20
+    text: "日本 العربية"
+    font.size: 40
+  }
+  Text {
+    x: 300
+    y: 100
+    text: "❤️👨‍👩‍👧"
+    font.size: 40
+  }
+  ScrollView {
+    id: list
+    x: 20
+    y: 140
+    width: 200
+    height: 100
+    for i in 40: Text {
+      text: "✓ {i}"
+    }
+  }
+  Column {
+    x: 240
+    y: 170
+    width: 240
+    spacing: 8
+    Checkbox {
+      id: agree
+      text: "Согласен"
+    }
+    Slider {
+      id: volume
+      max: 10
+      tooltip: "Громкость"
+    }
+    ComboBox {
+      id: size
+      options: ["малый", "большой"]
+      placeholder: "Размер"
+    }
+    TextArea {
+      id: note
+      height: 50
+      text: "две\nстроки"
+      placeholder: "Заметка"
+    }
+    Button {
+      text: "Подробнее"
+      accessibleName: agree.checked ? "Подробнее о согласии" : ""
+      onClicked: more.open = true
+    }
+    TabView {
+      id: tabs
+      height: 80
+      Tab {
+        title: "Один"
+      }
+      Tab {
+        title: "Два"
+        Text {
+          text: "вторая вкладка"
+        }
+      }
+    }
+  }
+  Dialog {
+    id: more
+    Column {
+      Text {
+        text: "Окно поверх всего"
+      }
+      Button {
+        text: "Закрыть"
+        onClicked: more.open = false
+      }
+    }
+  }
+}

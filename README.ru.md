@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icon-128.png" width="96" alt="Weft"></p>
+<p align="center"><img src="crates/weft-cli/src/brand/mark.svg" width="96" alt="Weft"></p>
 
 <h1 align="center">Weft</h1>
 
@@ -10,10 +10,7 @@
 <a href="#лицензия"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0%20OR%20Zlib-blue" alt="License"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <b>Русский</b> · <a href="README.uz.md">Oʻzbekcha</a></p>
-
-Интерфейс пишется в `.weft` (стиль QML), при сборке превращается в обычный Rust-код, получается один маленький бинарь.
-Без Qt, без интерпретатора в релизе. При разработке — `weft run` с hot reload. По желанию — GPU: WGSL-шейдеры и свой 3D.
+<p align="center"><a href="README.md">English</a> · <b>Русский</b> · <a href="README.uz.md">Özbekça</a></p>
 
 ```weft
 Window {
@@ -56,53 +53,77 @@ Window {
 ```
 
 ```rust
-weft::include_weft!("ui/counter.weft");   // -> struct Counter с типизированным API
+#[weft::app("ui/counter.weft")]
+impl Counter {
+    fn reset(&self) {
+        self.set_count(0);
+    }
+}
 
 fn main() {
-    let ui = Counter::new();
-    ui.on_reset(|ui| ui.set_count(0));       // сигнал из .weft
-    ui.run();
+    Counter::new().run();
 }
 ```
 
 ![counter](docs/screenshots/counter.png)
 
+## Возможности
+
+- **Маленькие обычные программы.** При сборке `.weft` превращается в обычный Rust. Ни Qt, ни браузера, ни интерпретатора внутри:
+  окно с кнопкой — 6,5 МБ.
+- **Hot reload.** `weft run` показывает каждое сохранение сразу и держит состояние окна.
+- **Ошибки при сборке** — со строкой, колонкой и подсказкой.
+- **GPU по желанию:** шейдеры WGSL и свой 3D внутри интерфейса.
+- **Веб-страницы** из тех же файлов: `weft build --web --live`. Или вся программа вместе с Rust в браузере: `weft build --browser`.
+- **Инструменты:** форматирование, тесты, картинки без окна, расширение для VS Code, MCP-сервер для ИИ-помощников.
+- Ключевые слова на английском, русском или узбекском: один язык, один смысл.
+
+## Установка
+
+Готовые программы для Windows, macOS и Linux (x64 и ARM64) и расширение для VS Code лежат на
+[странице релизов](https://github.com/adxamjon97/weft/releases). Они ещё не подписаны, поэтому при первом запуске Windows и macOS предупреждают.
+
+Из исходников, нужен [Rust](https://rustup.rs) 1.92 или новее:
+
+```sh
+git clone https://github.com/adxamjon97/weft && cd weft
+cargo install --path crates/weft-cli
+```
+
+В Nix: `nix run github:adxamjon97/weft`. В Docker: `docker build -f docker/Dockerfile -t weft .`
+
 ## Быстрый старт
 
-| Задача | Команда |
+```sh
+export WEFT_PATH="$PWD"         # пока пакетов нет на crates.io
+weft new hello && cd hello
+weft run ui/app.weft            # живой просмотр
+cargo run                       # сама программа
+```
+
+Больше примеров: [examples](examples), готовые компоненты: [kit](kit).
+
+## Документация
+
+| | |
 |---|---|
-| Проверить файл | `weft check ui/app.weft` |
-| Живой просмотр, перезагрузка при сохранении (состояние сохраняется) | `weft run ui/app.weft` |
-| Картинка без окна | `weft render ui/app.weft -o app.png --scale 2` |
-| Только один компонент | `weft run ui/app.weft --component Card` |
-| Привести к стилю (2 пробела) | `weft fmt ui/` |
-| Посмотреть сгенерированный Rust | `weft gen ui/app.weft App` |
-| Сайт документации | `weft docs site` → `site/index.html` |
-| Все проверки | `scripts/test.sh` |
+| [Руководство](docs/guide/ru/index.md) | начало, шаг за шагом, язык, инструменты, веб, Rust |
+| [Архитектура](docs/ARCHITECTURE.md) | как устроены компилятор и рантайм |
+| [План версий](docs/guide/ru/09-roadmap.md) | следующие версии |
+| [Изменения](CHANGELOG.md) | что изменилось |
 
-В своём проекте: `weft-ui = { path = ".../weft/crates/weft" }`, в коде — `weft::` (+ `features = ["gpu"]` для шейдеров и 3D, `net` для `Http` и `WebSocket`).
+## Состояние
 
-## Размер и скорость (Linux x86_64, release)
+Weft молод: язык ещё меняется от версии к версии. Проверен на Linux; Windows и macOS собирает и тестирует CI, и им нужны
+люди, которые попробуют.
 
-| | Размер |
-|---|---|
-| Weft, CPU (counter) | **4,56 МБ** (шрифт Inter 0,36 МБ внутри) |
-| Weft, GPU (`gpu`, wgpu) | 7,4 МБ |
-| egui/eframe, окно с кнопкой | 11,9 МБ |
-| Qt QML | 30+ МБ библиотек рядом |
+## Участие
 
-Форма 800×600 из ~90 элементов: полный кадр на CPU — медиана **4,3 мс** (первый кадр 7,5 мс).
-Весь цикл `weft render` (разбор + компиляция + раскладка + рисование + PNG) — 8 мс.
-
-## Документы
-
-- Сайт: `weft docs site` и открыть `site/index.html` — разделы «Документация» и «Примеры».
-- Руководство (исходники сайта, узбекский/русский/английский): [docs/guide/](docs/guide/) — начало, язык, проект из нескольких файлов, инструменты, Rust, план версий.
-- VS Code: [editors/vscode](editors/vscode/README.md).
-- Архитектура: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), схема — `docs/architecture.html`.
-- Решение о стеке: [docs/decisions/0001-stack.md](docs/decisions/0001-stack.md), ТЗ: [docs/SPEC.md](docs/SPEC.md).
-- Примеры: `examples/*.weft`, `examples/dashboard/` (несколько файлов), приложения `examples/apps/counter` (CPU), `examples/apps/tasks` (список задач в файле, `#[weft::app]`), `examples/apps/tasks-sqlite` (то же в SQLite), `examples/apps/spin` (Viewport3D).
+Работа идёт открыто, в этом репозитории. Начните с [CONTRIBUTING.md](CONTRIBUTING.md). Об уязвимостях сообщайте так, как
+написано в [SECURITY.md](SECURITY.md).
 
 ## Лицензия
 
-Бесплатно и открыто: MIT, Apache-2.0 или zlib на выбор. Можно использовать, продавать, менять; упоминать Weft не обязательно. Подробно: [LICENSE.md](LICENSE.md).
+[MIT](LICENSE-MIT), [Apache-2.0](LICENSE-APACHE) или [zlib](LICENSE-ZLIB), на выбор: программы на Weft ваши, их можно продавать и
+держать закрытыми. Встроенные шрифты (Inter, JetBrains Mono) — под SIL Open Font License; `weft licenses` собирает все тексты,
+которые должны идти вместе с готовой программой.

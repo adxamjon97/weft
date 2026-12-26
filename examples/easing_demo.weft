@@ -6,7 +6,7 @@ Window {
     padding: 20
     spacing: 14
     Text {
-      text: "Easing — o'tish egri chiziqlari"
+      text: "Easing — ötiş egri çiziqlari"
       color: white
       font.size: 20
       font.bold: true

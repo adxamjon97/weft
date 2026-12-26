@@ -203,6 +203,9 @@ fn add_child(prog: &Rc<Program>, parent: &NodeRc, c: &Child, env: &Rc<Env>, wire
                             xp.set(Value::Int(i as i64));
                             continue;
                         }
+                        if weft_runtime::node::crowded() {
+                            break;
+                        }
                         let child_env = Env::new(Some(env2.clone()));
                         let ip = Prop::new(v.clone());
                         let xp = Prop::new(Value::Int(i as i64));
@@ -349,7 +352,7 @@ fn exec(prog: &Rc<Program>, body: &[Stmt], env: &Rc<Env>) -> bool {
                         if *ty == T::String { Value::str(format!("{cur}{v}")) } else { arith(bop, ty, &cur, &v) }
                     }
                 };
-                p.set(new);
+                weft_runtime::ops::assign(&p, new);
             }
         }
     }

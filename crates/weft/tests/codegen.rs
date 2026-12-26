@@ -405,3 +405,65 @@ fn a_deep_slot_in_generated_code() {
     ui.update();
     assert_eq!(texts(&ui), ["row 0", "last", "foot", "last!"]);
 }
+
+weft::weft!(
+    Pick,
+    r#"
+    Window { width: 300; height: 200; property bool on: false
+        Text { text: "Hello"; selectable: on }
+    }"#
+);
+
+#[test]
+fn selectable_text_in_generated_code() {
+    let w = Pick::new();
+    let mut ui = Ui::new(w.root().clone());
+    ui.update();
+    let r = find(w.root(), |n| n.kind() == "Text").geom.get();
+    let mut take = || {
+        weft::clipboard::set("");
+        ui.pointer_down(r.x, r.y + 5.0);
+        ui.pointer_move(r.x + 200.0, r.y + 5.0);
+        ui.pointer_up(r.x + 200.0, r.y + 5.0);
+        ui.key(weft::Key::Copy);
+        weft::clipboard::get()
+    };
+    assert_eq!(take(), "");
+    w.set_on(true);
+    assert_eq!(take(), "Hello");
+}
+
+weft::weft!(
+    Named,
+    r#"
+    component Stat: Rectangle { property int label: 1; accessibleName: "Total {label}" }
+    Window { property int n: 7; Stat { label: n } }"#
+);
+
+#[test]
+fn a_component_may_name_itself_to_screen_readers() {
+    let app = Named::new();
+    let stat = find(app.root(), |n| n.kind() == "Rectangle");
+    assert_eq!(stat.text("accessibleName"), "Total 7");
+    app.set_n(8);
+    assert_eq!(stat.text("accessibleName"), "Total 8");
+}
+
+weft::weft!(
+    Endless,
+    r#"
+    Window { signal s(); signal t(); onS: { t(); t() }; onT: { s(); s() }
+        property string grows: "a"; onGrowsChanged: grows = grows + grows
+        for a in 1000: for b in 1000: Row {}
+    }"#
+);
+
+#[test]
+fn programs_without_end_stop_in_generated_code() {
+    let app = Endless::new();
+    assert!((40_000..100_001).contains(&app.root().children().len()));
+    app.root().emit("s", &[]);
+    app.set_grows("ab");
+    weft::__rt::flush();
+    assert!(app.grows().len() <= 1 << 26);
+}

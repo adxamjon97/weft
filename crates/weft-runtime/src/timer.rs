@@ -2,9 +2,10 @@
 //! Driven by `pump`, which the window loop calls each iteration; it returns the earliest deadline
 //! so the loop can sleep until the next tick instead of spinning.
 
+use crate::clock::Instant;
 use crate::node::NodeRc;
 use crate::value::Value;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Advance every running `Timer`, firing `tick` for those whose interval has elapsed, and return
 /// the soonest next deadline (if any timer is running).

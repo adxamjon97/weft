@@ -69,6 +69,7 @@ builds web pages (`weft build --web --live`). `weft --help` lists everything.
 | `svg` | default | `Svg`, `Icon`, and JPEG and WebP in `Image` |
 | `svg-text` | | text inside SVG files, about 1 MB |
 | `net` | | `Http` and `WebSocket`; without it they stay idle |
+| `accessibility` | | screen readers see the elements of the window, through AccessKit: about 1.5 MB on Linux, 230 KB on Windows |
 | `gpu` | | `Shader` (WGSL) and `Viewport3D`, through wgpu |
 
 The other `weft-ui-*` packages are the parts Weft is made of; a program needs only `weft-ui`.

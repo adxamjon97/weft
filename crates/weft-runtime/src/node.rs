@@ -58,6 +58,10 @@ pub struct State {
     pub history: Option<Box<crate::history::Field>>,
     /// TextInput: how much of a text wider than the field is hidden on the left.
     pub text_left: f32,
+    /// TextArea: how much of a text higher than the field is hidden above.
+    pub text_top: f32,
+    /// TextArea: the caret that was brought into sight; the wheel may then take it away.
+    pub caret_seen: Option<usize>,
     /// Text shaped in logical pixels (layout, hit testing).
     pub text_cache: Option<crate::text::TextCache>,
     /// Text shaped in device pixels (drawing on HiDPI screens).
@@ -87,12 +91,12 @@ pub struct State {
     /// FileDialog: `open` was true when last looked at, so the dialog is open already.
     pub dialog_open: bool,
     /// Timer: when this timer last fired, so the next tick is scheduled from there.
-    pub timer_at: Option<std::time::Instant>,
+    pub timer_at: Option<crate::clock::Instant>,
     /// `enter:` transition — when this element first appeared (set on first paint).
-    pub enter_start: Option<std::time::Instant>,
+    pub enter_start: Option<crate::clock::Instant>,
     /// `exit:` transition — when this element began animating out (set by reconcile when it is
     /// removed from a dynamic `if`/`for` slot). While set, the element is retained and fading.
-    pub exit_start: Option<std::time::Instant>,
+    pub exit_start: Option<crate::clock::Instant>,
     /// The root: the tooltip under the pointer.
     pub tip: Option<crate::tooltip::Tip>,
 }
@@ -102,7 +106,7 @@ pub struct State {
 pub struct Tween {
     pub from: Value,
     pub to: Value,
-    pub start: std::time::Instant,
+    pub start: crate::clock::Instant,
     pub dur: f32,
 }
 
@@ -199,12 +203,17 @@ impl Easing {
     }
 }
 
+/// Handlers that emit each other's signals without end would overflow the stack.
+const MAX_CALLS: u32 = 64;
+const MOST_CALLS: u32 = 1_000_000;
+
 /// Kinds that something looks for in the whole tree on every frame.
 const SOUGHT: [&str; 8] = ["Dialog", "FileDialog", "ComboBox", "Timer", "Http", "WebSocket", "Shader", "Viewport3D"];
 
-fn count_sought(def: &ElementDef, by: i32) {
+fn count(def: &ElementDef, by: i32) {
+    // The thread may be ending.
+    let _ = ALL.try_with(|n| n.set(n.get() + by));
     if let Some(i) = SOUGHT.iter().position(|k| *k == def.name) {
-        // The thread may be ending.
         let _ = LIVE.try_with(|l| {
             let mut n = l.get();
             n[i] += by;
@@ -213,13 +222,32 @@ fn count_sought(def: &ElementDef, by: i32) {
     }
 }
 
+/// More elements than any window shows, and all the memory of a small computer. Every turn of a `for`
+/// counts as one too.
+const MOST: i32 = 100_000;
+
+/// Whether there are so many elements that a `for` has to stop adding more; says so.
+#[doc(hidden)]
+pub fn crowded() -> bool {
+    let full = ALL.get() >= MOST;
+    if full && !TOLD.replace(true) {
+        eprintln!("weft: a `for` stops at {MOST} elements; a `ListView` with `rowHeight` shows a list of any length");
+    }
+    full
+}
+
 impl Drop for Node {
     fn drop(&mut self) {
-        count_sought(self.def, -1);
+        count(self.def, -1);
     }
 }
 
 thread_local! {
+    /// How many elements exist, and whether it was said that there are too many.
+    static ALL: Cell<i32> = const { Cell::new(0) };
+    static TOLD: Cell<bool> = const { Cell::new(false) };
+    /// How many handlers run inside each other, and how many ran since the first of them began.
+    static CALLS: Cell<(u32, u32)> = const { Cell::new((0, 0)) };
     /// How many elements of each of `SOUGHT` exist.
     static LIVE: Cell<[i32; SOUGHT.len()]> = const { Cell::new([0; SOUGHT.len()]) };
     /// Some element has an `exit` transition; without one there is nothing to reconcile.
@@ -227,10 +255,10 @@ thread_local! {
     /// `animations: false` of the window: every change shows at once.
     static STILL: Cell<bool> = const { Cell::new(false) };
     static ANIM_ACTIVE: Cell<bool> = const { Cell::new(false) };
-    static CLOCK_BASE: std::time::Instant = std::time::Instant::now();
+    static CLOCK_BASE: crate::clock::Instant = crate::clock::Instant::now();
     /// The default of most text properties, shared.
     static EMPTY: Rc<str> = Rc::from("");
-    static FRAME_CLOCK: Cell<Option<std::time::Instant>> = const { Cell::new(None) };
+    static FRAME_CLOCK: Cell<Option<crate::clock::Instant>> = const { Cell::new(None) };
     static CLOCK_FROZEN: Cell<Option<u64>> = const { Cell::new(None) };
     /// Whether the current keyboard focus should show a focus ring. True when focus moved by
     /// keyboard (Tab), false when it was set by a pointer click (like CSS `:focus-visible`).
@@ -257,13 +285,13 @@ pub fn with_frame_clock<R>(f: impl FnOnce() -> R) -> R {
 
 /// The animation clock. Returns the real time, unless a frozen time has been set (used by
 /// one-shot `weft render` and by tests to sample animations at a chosen moment).
-pub fn now() -> std::time::Instant {
+pub fn now() -> crate::clock::Instant {
     if let Some(t) = FRAME_CLOCK.get() {
         return t;
     }
     CLOCK_FROZEN.with(|f| match f.get() {
         Some(ms) => CLOCK_BASE.with(|b| *b + std::time::Duration::from_millis(ms)),
-        None => std::time::Instant::now(),
+        None => crate::clock::Instant::now(),
     })
 }
 
@@ -411,7 +439,7 @@ impl Node {
 
     /// The same with an `id`.
     pub fn with_id(def: &'static ElementDef, name: impl Into<String>, id: Option<String>) -> NodeRc {
-        count_sought(def, 1);
+        count(def, 1);
         Rc::new_cyclic(|me| Node {
             def,
             name: name.into(),
@@ -738,9 +766,21 @@ impl Node {
     /// Call the handlers of `signal`.
     pub fn emit(&self, signal: &str, args: &[Value]) {
         let hs: Vec<Handler> = self.handlers.borrow().get(signal).cloned().unwrap_or_default();
+        let (deep, all) = CALLS.get();
+        if hs.is_empty() || all >= MOST_CALLS {
+            return;
+        }
+        if deep >= MAX_CALLS {
+            eprintln!("weft: `{signal}` of `{}` is not called: the handlers call each other without end", self.name);
+            // Nor what the handlers above still want to call: two calls in each would take forever.
+            CALLS.set((deep, MOST_CALLS));
+            return;
+        }
+        CALLS.set((deep + 1, all + 1));
         for h in hs {
             crate::reactive::untracked(|| h(args));
         }
+        CALLS.set(if deep == 0 { (0, 0) } else { (deep, CALLS.get().1) });
     }
 
     /// Add an element to the end of the children.
@@ -833,9 +873,15 @@ impl Node {
     }
 
     // Typed helpers used by layout and painting.
-    /// A property as a number.
+    /// A property as a number, never NaN or infinite.
     pub fn real(&self, name: &str) -> f32 {
-        crate::theme::resolve_real(self.get(name).as_real()) as f32
+        let v = crate::theme::resolve_real(self.get(name).as_real()) as f32;
+        // The difference of two of them is a number, too.
+        if v.is_nan() { 0.0 } else { v.clamp(f32::MIN / 4.0, f32::MAX / 4.0) }
+    }
+    /// A property as a length: see `Value::as_px`.
+    pub(crate) fn px(&self, name: &str) -> f32 {
+        self.get(name).as_px()
     }
     /// A size; none if it is not set.
     pub fn len(&self, name: &str) -> Option<f32> {

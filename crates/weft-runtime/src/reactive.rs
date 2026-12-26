@@ -4,6 +4,7 @@
 //! dependency; changing a prop marks its dependents dirty, and they recompute lazily on next read.
 
 use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::HashSet;
 use std::rc::{Rc, Weak};
 
 trait Notify {
@@ -35,7 +36,9 @@ pub fn flush() {
         if batch.is_empty() {
             return;
         }
-        for f in batch {
+        // Once each: two handlers that change the same property would double the batch every time.
+        let mut done = HashSet::new();
+        for f in batch.iter().filter(|f| batch.len() == 1 || done.insert(Rc::as_ptr(f).cast::<()>())) {
             f();
         }
     }

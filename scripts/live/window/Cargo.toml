@@ -1,0 +1,18 @@
+# scripts/test.sh builds a copy of this folder elsewhere, with the path to this repository.
+[package]
+name = "page"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+weft = { package = "weft-ui", path = "WEFT/crates/weft", features = ["net"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

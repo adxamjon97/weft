@@ -78,7 +78,7 @@ fn paste_cut_and_deletion_are_steps() {
     keys(&mut ui, &[Key::SelectLeft, Key::SelectLeft, Key::Cut]);
     assert_eq!((n.text("text").as_str(), clipboard::get().as_str()), ("од", "ин"));
     clipboard::set("x\ny");
-    keys(&mut ui, &[Key::Paste, Key::Enter, Key::Backspace, Key::Home, Key::Delete]);
+    keys(&mut ui, &[Key::Paste, Key::Enter, Key::Backspace, Key::DocHome, Key::Delete]);
     assert_eq!(n.text("text"), "дx\ny");
     for want in ["одx\ny", "одx\ny\n", "одx\ny", "од", "один"] {
         keys(&mut ui, &[Key::Undo]);

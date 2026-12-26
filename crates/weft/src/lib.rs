@@ -33,20 +33,32 @@ pub use weft_runtime::list::List;
 pub use weft_runtime::{Key, Node, NodeRc, Rect, Ui, Value};
 
 /// Open a window showing `root` and run until it is closed.
-#[cfg(feature = "window")]
+#[cfg(any(feature = "window", target_arch = "wasm32"))]
 pub fn run(root: NodeRc) {
     weft_runtime::window::run(Ui::new(root))
 }
 
 /// Needs the feature `window`.
-#[cfg(not(feature = "window"))]
+#[cfg(not(any(feature = "window", target_arch = "wasm32")))]
 pub fn run(_root: NodeRc) {
     panic!("weft: built without the `window` feature");
 }
 
+/// What only a program in a browser has: its address, requests, the time zone.
+#[cfg(target_arch = "wasm32")]
+pub use weft_runtime::window::page;
 /// Work brought by another thread, see [`wake`].
-#[cfg(feature = "window")]
+#[cfg(any(feature = "window", target_arch = "wasm32"))]
 pub use weft_runtime::window::{keep_open, on_wake, wake};
+
+/// The page goes on after `run`, so what the program holds has to stay.
+#[doc(hidden)]
+pub fn __keep<T>(it: T) {
+    #[cfg(target_arch = "wasm32")]
+    std::mem::forget(it);
+    #[cfg(not(target_arch = "wasm32"))]
+    drop(it);
+}
 
 /// GPU elements: register your `Viewport3D` renderers (feature `gpu`).
 #[cfg(feature = "gpu")]

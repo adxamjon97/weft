@@ -12,23 +12,32 @@ use crate::text::{self, TextKey};
 use crate::value::Value;
 use weft_schema::Layout as L;
 
-/// Font size for a node: its own `font.size`, else the nearest ancestor's, else 14.
+/// Font size for a node: its own `font.size`, else the nearest ancestor's, else 14. Within what
+/// letters can be drawn in.
 pub fn font_size(n: &NodeRc) -> f32 {
     let mut cur = Some(n.clone());
     while let Some(c) = cur {
         if let Some(v) = c.peek("font.size").and_then(|v| v.as_len()) {
-            return v;
+            return v.clamp(1.0, 1000.0);
         }
         cur = c.parent();
     }
     14.0
 }
 
+/// The bytes of a text that are shown: the glyphs take hundreds of times its own memory.
+const MOST_SHOWN: usize = 1 << 18;
+const MOST_EDITED: usize = 1 << 20;
+
 pub fn text_key(n: &NodeRc, width: Option<f32>) -> TextKey {
     let max_lines = n.peek("maxLines").map(|v| v.as_int().max(0) as u32).unwrap_or(0);
     // maxLines clamps wrapped text, so it implies wrapping against the element's width.
     let wrap = n.kind() == "TextArea" || max_lines > 0 || n.peek("wrap").is_some_and(|v| v.as_bool());
     let mut text = n.text("text");
+    let most = if matches!(n.kind(), "TextInput" | "TextArea") { MOST_EDITED } else { MOST_SHOWN };
+    if text.len() > most {
+        text.truncate(text.floor_char_boundary(most));
+    }
     if let Some(mut c) = crate::ime::of(n) {
         c.insert(&mut text);
     }
@@ -40,8 +49,8 @@ pub fn text_key(n: &NodeRc, width: Option<f32>) -> TextKey {
         mono: n.peek("font.mono").is_some_and(|v| v.as_bool()),
         width: if wrap { width } else { None },
         wrap,
-        letter_spacing: n.peek("font.letterSpacing").map(|v| v.as_real() as f32).unwrap_or(0.0),
-        line_height: n.peek("font.lineHeight").map(|v| v.as_real() as f32).unwrap_or(0.0),
+        letter_spacing: n.peek("font.letterSpacing").map(|v| v.as_px().clamp(-1000.0, 1000.0)).unwrap_or(0.0),
+        line_height: n.peek("font.lineHeight").map(|v| v.as_px().clamp(0.0, 1000.0)).unwrap_or(0.0),
         max_lines,
     }
 }
@@ -69,12 +78,12 @@ pub fn scrolls(n: &NodeRc) -> bool {
 
 /// Uniform row height of a virtualized ListView (`rowHeight > 0`), else None.
 pub fn row_height(n: &NodeRc) -> Option<f32> {
-    (n.kind() == "ListView").then(|| n.get("rowHeight").as_real() as f32).filter(|&h| h > 0.0)
+    (n.kind() == "ListView").then(|| n.get("rowHeight").as_px()).filter(|&h| h > 0.0)
 }
 
 /// A ListView's inter-row spacing (taffy gap), folded into the virtualization row pitch.
 fn g_spacing(n: &NodeRc) -> f32 {
-    n.get("spacing").as_real() as f32
+    n.get("spacing").as_px()
 }
 
 /// The rows of a ListView that pass the visibility filter, before any virtualization window.
@@ -92,10 +101,10 @@ fn virt_window(n: &NodeRc, rh: f32) -> Vec<NodeRc> {
     let lazy = n.lazy.borrow().clone();
     let all = list_rows(n); // for lazy rows: brings `total` up to date
     let total = lazy.as_ref().map_or(all.len(), |l| l.total());
-    let pitch = (rh + n.get("spacing").as_real() as f32).max(1.0);
+    let pitch = (rh + n.get("spacing").as_px()).max(1.0);
     let view_h = n.geom.get().h; // last laid-out viewport height (0 on the first frame)
     // The model may have shrunk under a list scrolled further down: show its end, not nothing.
-    let scroll_y = n.real("scrollY").min(total as f32 * pitch - view_h).max(0.0);
+    let scroll_y = n.px("scrollY").min(total as f32 * pitch - view_h).max(0.0);
     const OVERSCAN: usize = 3;
     let first_vis = (scroll_y / pitch).floor() as usize;
     let first = first_vis.saturating_sub(OVERSCAN).min(total);
@@ -216,21 +225,23 @@ fn measure(n: &NodeRc, known: Size<Option<f32>>, avail: Size<AvailableSpace>) ->
         "TextArea" => (240.0, 96.0),
         "CodeEditor" => (480.0, 320.0),
         "ComboBox" => {
-            let widest = n.get("options").as_list().iter().map(|o| measure_str(n, o.as_str()).0).fold(0.0, f32::max);
+            // The first thousand tell enough: measuring a hundred thousand takes seconds.
+            let options = n.get("options");
+            let widest = options.as_list().iter().take(1000).map(|o| measure_str(n, o.as_str()).0).fold(0.0, f32::max);
             let ph = measure_str(n, &n.text("placeholder")).0;
             ((widest.max(ph) + 48.0).max(160.0), (text::line_height(font_size(n)) + 14.0).max(32.0))
         }
-        "Icon" => (n.real("size"), n.real("size")),
+        "Icon" => (n.px("size"), n.px("size")),
         "Svg" => crate::paint::svg_of(n).map_or((24.0, 24.0), |s| s.size()),
         "Divider" => {
-            let t = n.real("thickness");
+            let t = n.px("thickness");
             if n.get("vertical").as_bool() { (t, 0.0) } else { (0.0, t) }
         }
         "Canvas" | "Image" => (100.0, 100.0),
         "Viewport3D" | "Shader" => (320.0, 200.0),
         _ => (0.0, 0.0),
     };
-    Size { width: known.width.unwrap_or(w), height: known.height.unwrap_or(h) }
+    Size { width: known.width.unwrap_or(w).max(0.0), height: known.height.unwrap_or(h).max(0.0) }
 }
 
 fn len_or_auto(v: Option<f32>) -> Dimension {
@@ -250,6 +261,7 @@ fn lpa(v: Option<f32>) -> LengthPercentageAuto {
 fn style_for(n: &NodeRc, is_root: bool, root_size: (f32, f32)) -> Style {
     let mut s = Style::default();
     let g = |name: &str| n.peek(name).unwrap_or(Value::Void);
+    let side = |name: &str| g(name).as_len().map(|v| v.max(0.0));
     let def_layout = n.def.layout;
     s.display = match def_layout {
         L::Grid => Display::Grid,
@@ -266,18 +278,18 @@ fn style_for(n: &NodeRc, is_root: bool, root_size: (f32, f32)) -> Style {
     if is_root {
         s.size = Size { width: Dimension::length(root_size.0), height: Dimension::length(root_size.1) };
     } else {
-        s.size = Size { width: len_or_auto(g("width").as_len()), height: len_or_auto(g("height").as_len()) };
+        s.size = Size { width: len_or_auto(side("width")), height: len_or_auto(side("height")) };
     }
-    s.min_size = Size { width: lpa(g("minWidth").as_len()), height: lpa(g("minHeight").as_len()) };
-    s.max_size = Size { width: lpa(g("maxWidth").as_len()), height: lpa(g("maxHeight").as_len()) };
-    let m = g("margin").as_real() as f32;
+    s.min_size = Size { width: lpa(side("minWidth")), height: lpa(side("minHeight")) };
+    s.max_size = Size { width: lpa(side("maxWidth")), height: lpa(side("maxHeight")) };
+    let m = g("margin").as_px();
     s.margin = taffy::Rect {
         left: LengthPercentageAuto::length(m),
         right: LengthPercentageAuto::length(m),
         top: LengthPercentageAuto::length(m),
         bottom: LengthPercentageAuto::length(m),
     };
-    let p = g("padding").as_real() as f32;
+    let p = g("padding").as_px().max(0.0);
     let header = if n.kind() == "TabView" { TAB_HEADER } else { 0.0 };
     s.padding = taffy::Rect {
         left: LengthPercentage::length(p),
@@ -289,11 +301,11 @@ fn style_for(n: &NodeRc, is_root: bool, root_size: (f32, f32)) -> Style {
         s.overflow = taffy::Point { x: taffy::Overflow::Hidden, y: taffy::Overflow::Scroll };
         s.scrollbar_width = 0.0;
     }
-    let ar = g("aspectRatio").as_real() as f32;
+    let ar = g("aspectRatio").as_px();
     if ar > 0.0 {
         s.aspect_ratio = Some(ar);
     }
-    s.flex_grow = g("grow").as_real() as f32;
+    s.flex_grow = g("grow").as_px().max(0.0);
     if n.kind() == "Tab" {
         s.flex_grow = s.flex_grow.max(1.0); // the open tab fills the TabView
     }
@@ -328,7 +340,7 @@ fn style_for(n: &NodeRc, is_root: bool, root_size: (f32, f32)) -> Style {
             bottom: LengthPercentageAuto::length(0.0),
         };
     }
-    let spacing = g("spacing").as_real() as f32;
+    let spacing = g("spacing").as_px();
     s.gap = Size { width: LengthPercentage::length(spacing), height: LengthPercentage::length(spacing) };
     let align = g("align");
     let align = align.as_str();
@@ -348,7 +360,7 @@ fn style_for(n: &NodeRc, is_root: bool, root_size: (f32, f32)) -> Style {
         _ => JustifyContent::FLEX_START,
     };
     if def_layout == L::Grid {
-        let cols = g("columns").as_int().max(1) as u16;
+        let cols = g("columns").as_int().clamp(1, 1000) as u16;
         s.grid_template_columns = vec![repeat(cols, vec![fr(1.0)])];
     }
     s
@@ -652,7 +664,7 @@ fn with_shadow(n: &NodeRc, r: Rect) -> Rect {
         if !n.touched(color) || n.color(color) & 0xff == 0 {
             return 0.0;
         }
-        shadow::reach(n.real(blur)) + n.real(x).abs().max(n.real(y).abs())
+        shadow::reach(n.px(blur)) + n.px(x).abs().max(n.px(y).abs())
     };
     let grow = shadow::PROPS.map(grow).into_iter().fold(0.0, f32::max);
     Rect { x: r.x - grow, y: r.y - grow, w: r.w + 2.0 * grow, h: r.h + 2.0 * grow }
@@ -663,18 +675,23 @@ fn union(a: Rect, b: Rect) -> Rect {
     Rect { x, y, w: (a.x + a.w).max(b.x + b.w) - x, h: (a.y + a.h).max(b.y + b.h) - y }
 }
 
+/// Where sums of places and sizes still fit an `i32` when painting counts pixels.
+fn near(v: f32) -> f32 {
+    v.clamp(-1e8, 1e8)
+}
+
 /// `store` for a subtree in which nothing changed: at most it moves as a whole.
 fn shift(n: &NodeRc, ox: f32, oy: f32) {
     let was = n.geom.get();
     let (x, y) = n.laid.place.get();
-    let r = Rect { x: ox + x, y: oy + y, ..was };
+    let r = Rect { x: near(ox + x), y: near(oy + y), ..was };
     if r == was {
         return;
     }
     n.geom.set(r);
     let mut ink = with_shadow(n, r);
     let scroller = scrolls(n);
-    let dy = if scroller { n.real("scrollY").clamp(0.0, n.state.borrow().scroll_max) } else { 0.0 };
+    let dy = if scroller { n.px("scrollY").clamp(0.0, n.state.borrow().scroll_max) } else { 0.0 };
     for c in n.laid.kids.borrow().iter() {
         shift(c, r.x, r.y - dy);
         if !scroller {
@@ -703,7 +720,8 @@ fn store(tree: &TaffyTree<Weak<Node>>, n: &NodeRc, ox: f32, oy: f32, computed: b
         return Stored { again: false, moved: n.geom.get() != was };
     }
     let l = tree.layout(n.laid.id.get().expect("in the tree")).unwrap();
-    let r = Rect { x: ox + l.location.x, y: oy + l.location.y, w: l.size.width, h: l.size.height };
+    let r =
+        Rect { x: near(ox + l.location.x), y: near(oy + l.location.y), w: near(l.size.width), h: near(l.size.height) };
     let mut out = Stored { again: false, moved: seen || r != was };
     if out.moved {
         n.laid.place.set((l.location.x, l.location.y));
@@ -730,8 +748,8 @@ fn store(tree: &TaffyTree<Weak<Node>>, n: &NodeRc, ox: f32, oy: f32, computed: b
     if scroller {
         let max = l.scroll_height();
         n.state.borrow_mut().scroll_max = max;
-        let y = n.real("scrollY").clamp(0.0, max);
-        if (y - n.real("scrollY")).abs() > 0.01 {
+        let y = n.px("scrollY").clamp(0.0, max);
+        if (y - n.px("scrollY")).abs() > 0.01 {
             n.set_internal("scrollY", Value::Real(y as f64));
         }
         dy = y;

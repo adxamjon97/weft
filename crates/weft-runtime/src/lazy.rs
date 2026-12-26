@@ -66,6 +66,9 @@ pub fn bind_rows(
             }
             for i in first..last {
                 if !rows.borrow().contains_key(&i) {
+                    if crate::node::crowded() {
+                        break;
+                    }
                     let (item, index) = (Prop::new(items.0[i].clone()), Prop::new(Value::Int(i as i64)));
                     let body = make(item.clone(), index.clone());
                     rows.borrow_mut().insert(i, (item, index, body));

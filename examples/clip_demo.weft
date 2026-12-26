@@ -6,7 +6,7 @@ Window {
     padding: 18
     spacing: 14
     Text {
-      text: "clip: true — bolalarni kesish"
+      text: "clip: true — bolalarni kesiş"
       color: white
       font.size: 16
       font.bold: true
@@ -42,7 +42,7 @@ Window {
       }
     }
     Text {
-      text: "Chapda clip yoniq, o'ngda o'chiq"
+      text: "Çapda clip yoniq, öngda öçiq"
       color: #94a3b8
       font.size: 12
     }

@@ -173,9 +173,20 @@ function _run(el, k, e, a, b) {
   window['h' + k](e, a, b);
 }
 
+/// The mouse has selected a `selectable` text inside `t`: not a click on the card around it.
+let _selected = () => false;
+document.addEventListener('mousedown', d => {
+  _selected = (e, t) => {
+    const sel = getSelection(), from = sel.anchorNode && sel.anchorNode.parentElement;
+    // A key clicks too, with detail 0. A press inside an old selection ends it only after the click.
+    return e.detail === 1 && !sel.isCollapsed && Math.hypot(e.clientX - d.clientX, e.clientY - d.clientY) > 3
+      && from && t.contains(from) && from.closest('.w-sel');
+  };
+}, true);
+
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-c],label,input,select,textarea');
-  if (!t || !t.hasAttribute('data-c')) return;
+  if (!t || !t.hasAttribute('data-c') || _selected(e, t)) return;
   _run(t, t.getAttribute('data-c'), e);
   R();
 });

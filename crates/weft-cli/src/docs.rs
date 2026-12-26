@@ -43,11 +43,11 @@ fn llms(mds: &[PathBuf], out: &Path) -> Result<(), String> {
         let stem = md.file_stem().unwrap().to_string_lossy();
         let slug = stem.trim_start_matches(|c: char| c.is_ascii_digit() || c == '-');
         let title = text.lines().next().unwrap_or("").trim_start_matches('#').trim();
-        index.push_str(&format!("- [{title}]({slug}.html)\n"));
+        index.push_str(&format!("- [{title}](en/{slug}.html)\n"));
         full.push_str(&text);
         full.push_str("\n\n");
     }
-    index.push_str("- [Elements](elements.html)\n- [Themes](themes.html)\n\nFull text: llms-full.txt\n");
+    index.push_str("- [Elements](en/elements.html)\n- [Themes](en/themes.html)\n\nFull text: llms-full.txt\n");
     full.push_str("# Elements (JSON schema)\n\n```json\n");
     full.push_str(&crate::schema_json());
     full.push_str("\n```\n");
@@ -119,7 +119,7 @@ fn build_lang(root: &Path, site: &Path, lang: &str) -> Result<usize, String> {
     }
     pages.push(Page { slug: "elements".into(), title: t("Элементы"), section: "docs", body: elements() });
     pages.push(Page {
-        slug: "words".into(), title: t("English, русский и o‘zbek"), section: "docs", body: words()
+        slug: "words".into(), title: t("English, русский и özbek"), section: "docs", body: words()
     });
     pages.push(Page {
         slug: "themes".into(), title: t("Темы и каталог"), section: "docs", body: themes(root, site)?
@@ -169,9 +169,9 @@ fn build_lang(root: &Path, site: &Path, lang: &str) -> Result<usize, String> {
         ),
     });
 
-    // Home page: `{{examples}}` in index.md shows the gallery.
+    // Home page: `<!-- examples -->` in index.md shows the gallery.
     for p in pages.iter_mut().filter(|p| p.slug == "index") {
-        p.body = p.body.replace("<p>{{examples}}</p>", &format!("<div class=\"cards\">{cards}</div>"));
+        p.body = p.body.replace("<p>&lt;!-- examples --&gt;</p>", &format!("<div class=\"cards\">{cards}</div>"));
     }
     let home = std::fs::read_to_string(guide.join("index.md")).ok();
     if home.is_none() {
@@ -425,7 +425,7 @@ fn words() -> String {
     ];
     let mut s = format!(
         "<h1>{}</h1><p>{}</p>",
-        t("English, русский и o‘zbek"),
+        t("English, русский и özbek"),
         t(
             "Код Weft можно писать на английском (по умолчанию), на русском, как в 1С, или на узбекском. Это один и тот же язык: каждое слово ниже значит одно и то же, а <code>weft fmt --lang en|ru|uz</code> переводит файл целиком. Строки, комментарии и ваши собственные имена остаются как есть. Подробнее — в разделе <a href=\"language.html\">Язык</a>."
         )
@@ -701,7 +701,13 @@ fn inline(s: &str) -> String {
     let mut o = String::new();
     let mut rest = s;
     while !rest.is_empty() {
-        if let Some(r) = rest.strip_prefix('`')
+        // ``code with a ` inside``
+        if let Some(r) = rest.strip_prefix("``")
+            && let Some(e) = r.find("``")
+        {
+            let _ = write!(o, "<code>{}</code>", r[..e].trim());
+            rest = &r[e + 2..];
+        } else if let Some(r) = rest.strip_prefix('`')
             && let Some(e) = r.find('`')
         {
             let _ = write!(o, "<code>{}</code>", &r[..e]);
@@ -741,14 +747,29 @@ fn link(s: &str) -> Option<(&str, &str, usize)> {
     Some((&r[..e], &r[e + 2..e + 2 + u], 1 + e + 2 + u + 1))
 }
 
-/// Links between guide pages: `02-language.md` -> `language.html`.
+/// Links between guide pages: `02-language.md#errors` -> `language.html#errors`.
 fn md_url(u: &str) -> String {
+    if let Some((page, at)) = u.split_once('#')
+        && page.ends_with(".md")
+    {
+        return format!("{}#{at}", md_url(page));
+    }
+    // A file of `docs/`: the site has no `guide/` between.
+    if let Some(file) = u.strip_prefix("../../") {
+        return format!("../{file}");
+    }
     if let Some(stem) = u.strip_suffix(".md") {
         let stem = stem.rsplit('/').next().unwrap_or(stem);
         let slug = stem.trim_start_matches(|c: char| c.is_ascii_digit() || c == '-');
         return format!("{slug}.html");
     }
     u.to_string()
+}
+
+/// As on GitHub, so that a link to a heading works in both places.
+fn heading_id(title: &str) -> String {
+    let kept = title.to_lowercase().replace(' ', "-");
+    kept.chars().filter(|c| c.is_alphanumeric() || matches!(c, '-' | '_')).collect()
 }
 
 fn markdown(text: &str, root: &Path, out: &Path) -> Result<String, String> {
@@ -807,20 +828,15 @@ fn markdown(text: &str, root: &Path, out: &Path) -> Result<String, String> {
             flush(&mut para, &mut o);
             let level = t.chars().take_while(|&c| c == '#').count().min(4);
             let title = t[level..].trim();
-            let id: String = title
-                .to_lowercase()
-                .chars()
-                .map(|c| if c.is_alphanumeric() { c } else { '-' })
-                .collect::<String>()
-                .trim_matches('-')
-                .to_string();
+            let id = heading_id(title);
             let _ = write!(o, "<h{level} id=\"{id}\">{}</h{level}>", inline(&esc(title)));
         } else if t.starts_with('|') {
             flush(&mut para, &mut o);
             o += "<table>";
             let mut first = true;
             while i < lines.len() && lines[i].trim().starts_with('|') {
-                let row = lines[i].trim().trim_matches('|');
+                // `\|` is a bar inside a cell
+                let row = lines[i].trim().trim_matches('|').replace("\\|", "\u{1}");
                 if row.chars().all(|c| matches!(c, '-' | '|' | ':' | ' ')) {
                     i += 1;
                     continue;
@@ -828,7 +844,7 @@ fn markdown(text: &str, root: &Path, out: &Path) -> Result<String, String> {
                 let cell = if first { "th" } else { "td" };
                 o += "<tr>";
                 for c in row.split('|') {
-                    let _ = write!(o, "<{cell}>{}</{cell}>", inline(&esc(c.trim())));
+                    let _ = write!(o, "<{cell}>{}</{cell}>", inline(&esc(&c.trim().replace('\u{1}', "|"))));
                 }
                 o += "</tr>";
                 first = false;
@@ -1349,3 +1365,15 @@ document.querySelectorAll(".cwc").forEach((b) => {
   document.addEventListener("click", (e) => { if (e.target !== q) box.style.display = "none"; });
 })();
 "#;
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn markdown_for_the_site() {
+        let html = |s: &str| super::markdown(s, "".as_ref(), "".as_ref()).unwrap();
+        assert_eq!(html("[a](05-tools.md#vs-code)"), "<p><a href=\"tools.html#vs-code\">a</a></p>");
+        assert_eq!(html("## English, Russian"), "<h2 id=\"english-russian\">English, Russian</h2>");
+        assert_eq!(html("| `en\\|ru` | b |"), "<table><tr><th><code>en|ru</code></th><th>b</th></tr></table>");
+        assert_eq!(html("``a `b` c``"), "<p><code>a `b` c</code></p>");
+    }
+}

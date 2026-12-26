@@ -14,7 +14,7 @@ Window {
       gradient.stops: ["#ff6ec4", "#7873f5", "#43e97b"]
       gradient.angle: 0
       Text {
-        text: "3 rang — pushti · siyoh · yashil"
+        text: "3 rang — puşti · siyoh · yaşil"
         color: "#ffffff"
         font.size: 16
         padding: 20

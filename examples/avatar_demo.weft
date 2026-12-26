@@ -35,7 +35,7 @@ Window {
     padding: 20
     spacing: 16
     Text {
-      text: "Avatar — foto yoki bosh harflar"
+      text: "Avatar — foto yoki boş harflar"
       color: white
       font.size: 16
       font.bold: true

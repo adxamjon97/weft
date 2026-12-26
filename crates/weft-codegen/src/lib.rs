@@ -169,7 +169,7 @@ fn generate_with(name: &str, prog: &Program, new: New) -> String {
          impl {name} {{\n{new}\
          #[allow(unused_variables, unused_mut, clippy::all)]\n    fn build() -> ::weft::__rt::NodeRc {{\n        use ::weft::__rt as w;\n{body}        w::flush();\n        n{root}\n    }}\n\n\
              /// The root element (for direct access to any property or child).\n    pub fn root(&self) -> &::weft::__rt::NodeRc {{\n        &self.root\n    }}\n\n\
-             /// Open a window and run until it is closed.\n    pub fn run(self) {{\n        ::weft::run(self.root.clone())\n    }}\n{api}}}{default}"
+             /// Open a window and run until it is closed.\n    pub fn run(self) {{\n        ::weft::run(self.root.clone());\n        ::weft::__keep(self);\n    }}\n{api}}}{default}"
     );
     g.out
 }
@@ -348,8 +348,9 @@ impl Refs {
                     self.children(p, then);
                     self.children(p, otherwise);
                 }
-                Child::For { model, body, .. } => {
+                Child::For { model, filter, body, .. } => {
                     self.expr(model);
+                    filter.iter().for_each(|f| self.expr(f));
                     self.children(p, body);
                 }
                 Child::Slot => {}
@@ -619,7 +620,7 @@ impl Gen<'_> {
                     None => "inst.iter().flat_map(|(_, _, l)| l.body(&par)).collect()".to_string(),
                 };
                 format!(
-                    "        {{ let par = ::std::rc::Rc::downgrade(&{pvar}); {}let inst: ::std::rc::Rc<::std::cell::RefCell<Vec<(w::Prop<w::Value>, w::Prop<w::Value>, w::NodeRc)>>> = Default::default();\n          s{k}.bind(move || {{ {}let items = w::ops::items(&{}); w::untracked(|| {{ let mut inst = inst.borrow_mut(); inst.truncate(items.len());\n            for (i, v) in items.iter().enumerate() {{ if let Some((ip, xp, _)) = inst.get(i) {{ ip.set(v.clone()); xp.set(w::Value::Int(i as i64)); continue; }}\n              let ip = w::Prop::new(v.clone()); let xp = w::Prop::new(w::Value::Int(i as i64)); let l{item} = ip.clone(); {ix}\n              let body: w::NodeRc = {t};\n              inst.push((ip, xp, body)); }} }});\n            let inst = inst.borrow(); w::NodeList(::std::rc::Rc::new({flatten})) }}); }}\n",
+                    "        {{ let par = ::std::rc::Rc::downgrade(&{pvar}); {}let inst: ::std::rc::Rc<::std::cell::RefCell<Vec<(w::Prop<w::Value>, w::Prop<w::Value>, w::NodeRc)>>> = Default::default();\n          s{k}.bind(move || {{ {}let items = w::ops::items(&{}); w::untracked(|| {{ let mut inst = inst.borrow_mut(); inst.truncate(items.len());\n            for (i, v) in items.iter().enumerate() {{ if let Some((ip, xp, _)) = inst.get(i) {{ ip.set(v.clone()); xp.set(w::Value::Int(i as i64)); continue; }}\n              if w::node::crowded() {{ break; }}\n              let ip = w::Prop::new(v.clone()); let xp = w::Prop::new(w::Value::Int(i as i64)); let l{item} = ip.clone(); {ix}\n              let body: w::NodeRc = {t};\n              inst.push((ip, xp, body)); }} }});\n            let inst = inst.borrow(); w::NodeList(::std::rc::Rc::new({flatten})) }}); }}\n",
                     captures(&r, &skip),
                     upgrades(&r, &skip, NONE),
                     self.expr(model)
@@ -672,7 +673,10 @@ impl Gen<'_> {
                             format!("w::ops::num({c:?}, {}, &p.get_untracked(), &v)", *ty == T::Int)
                         }
                     };
-                    let _ = write!(s, "{{ let p = n{node}.prop({prop:?}).unwrap(); let v = {v}; p.set({new}); }} ");
+                    let _ = write!(
+                        s,
+                        "{{ let p = n{node}.prop({prop:?}).unwrap(); let v = {v}; w::ops::assign(&p, {new}); }} "
+                    );
                 }
             }
         }
@@ -746,11 +750,14 @@ impl Gen<'_> {
             Expr::Prop(n, p) => format!("n{n}.get({p:?})"),
             Expr::Local(l) => format!("l{l}.get()"),
             Expr::Concat(parts) => {
-                let mut fmt = String::new();
+                let (mut text, mut fmt) = (String::new(), String::new());
                 let mut args = Vec::new();
                 for p in parts {
                     match p {
-                        Expr::Const(Const::Str(s)) => fmt += &s.replace('{', "{{").replace('}', "}}"),
+                        Expr::Const(Const::Str(s)) => {
+                            text += s;
+                            fmt += &s.replace('{', "{{").replace('}', "}}")
+                        }
                         other => {
                             fmt += "{}";
                             args.push(self.expr(other));
@@ -758,7 +765,7 @@ impl Gen<'_> {
                     }
                 }
                 if args.is_empty() {
-                    format!("w::Value::str({fmt:?})")
+                    format!("w::Value::str({text:?})")
                 } else {
                     format!("w::Value::str(format!({fmt:?}, {}))", args.join(", "))
                 }

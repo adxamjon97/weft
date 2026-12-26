@@ -68,7 +68,7 @@ Window {
     }
 
     Text {
-      text: "mix(#3b82f6, #ef4444, t) — gradient pog'onalari:"
+      text: "mix(#3b82f6, #ef4444, t) — gradient poğonalari:"
       color: #cbd5e1
       font.size: 12
     }

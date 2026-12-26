@@ -31,7 +31,7 @@ Window {
       text <=> draft
     }
     Button {
-      text: "Qo'shish"
+      text: "Qöşiş"
       primary: true
       enabled: draft != ""
       onClicked: add(draft)
@@ -53,7 +53,7 @@ Window {
         onToggled(checked): setDone(task.id, checked)
       }
       Button {
-        text: "O'chirish"
+        text: "Öçiriş"
         onClicked: remove(task.id)
       }
     }

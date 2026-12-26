@@ -9,7 +9,7 @@ Faylda bitta ildiz element (odatda `Window`) va, xohlasangiz, öz komponentlarin
 Içki elementlar:
 
 - joylaşuv: `Window`, `Rectangle`, `Row`, `Column`, `Grid`, `Spacer`, `Divider`, `ScrollView`, `ListView`, `TabView` + `Tab`, `Dialog`, `Navigator` + `Screen`;
-- matn va kiritiş: `Text`, `TextInput`, `TextArea` (matnni siçqonça va klaviatura bilan tanlaş — Shift+strelkalar/Home/End, Ctrl/Cmd+A, Ctrl/Cmd+C/X/V bilan nusxa/kesiş/qöyiş; yoziş yoki Backspace tanlangan qismni almaştiradi);
+- matn va kiritiş: `Text`, `TextInput`, `TextArea` (matnni siçqonça va klaviatura bilan tanlaş — Shift+strelkalar/Home/End, Ctrl bilan sözma-söz, Shift+bosiş, Ctrl/Cmd+A, Ctrl/Cmd+C/X/V bilan nusxa/kesiş/qöyiş; yoziş yoki Backspace tanlangan qismni almaştiradi);
 - dastur matni: `CodeEditor` (qator raqamlari, töxtaş nuqtalari, tölqinli belgilar, bekor qiliş; ranglarni Rust'dagi `weft::code::set_highlighter` beradi; heç kim olmagan Ctrl'li va funksional tugmalar `Window.onShortcut(key)` ga keladi);
 - tanlaş: `Button`, `Checkbox`, `RadioButton`, `Switch`, `ComboBox`, `Slider`, `ProgressBar`;
 - grafika: `Image` (PNG, JPEG, WebP, SVG), `Svg`, `Icon`, `Canvas`, GPU bilan esa `Shader` va `Viewport3D`. Barça xossalar turlari va standart qiymatlari bilan [Elementlar](elements.html) sahifasida.
@@ -61,7 +61,7 @@ Window {
       title: "People"
 
       ListView {
-        grow: 1                    // uzun ro'yxat g'ildirakcha bilan aylantiriladi
+        grow: 1                    // uzun röyxat ğildirakça bilan aylantiriladi
         spacing: 8
 
         for person in people: Text {
@@ -93,7 +93,7 @@ Window {
         value: 0.4
       }
       TextArea {
-        placeholder: "Notes"         // bir necha qator: Enter — yangi qator
+        placeholder: "Notes"         // bir neça qator: Enter — yangi qator
       }
     }
   }
@@ -158,13 +158,13 @@ Window {
 - `mode`: `"open"` (standart), `"save"` yoki `"folder"`. `fileName` saqlaşda nom taklif qiladi, `directory` qaysi papkadan boşlaşni aytadi, `extensions` nuqtasiz yoziladi.
 - Tanlangaç `path` va `paths` özgaradi va `onAccepted(path)` çaqiriladi, bekor qilinsa `onCancelled`. Ikkala holda ham `open` yana yolğon böladi. Bu vaqtda dastur işlaşda davom etadi.
 - Weft yöllarni beradi; fayllarni öqiş va yoziş Rust kodingizning işi.
-- Linux'da oynani iş stoli portali (`xdg-desktop-portal`), u bölmasa `zenity` körsatadi. Ikkalasi ham bölmasa, `onCancelled` çaqiriladi. Telefonlarda va vebda element heç narsa qilmaydi.
+- Linux'da oynani iş stoli portali (`xdg-desktop-portal`), u bölmasa `zenity` körsatadi. Ikkalasi ham bölmasa, `onCancelled` çaqiriladi. Telefonlarda va jonli vebda element heç narsa qilmaydi; brauzerdagi dastur haqida [Maqsadlar](06-web.md#dastur-brauzerda) sahifasiga qarang.
 - Rust testlarida tizim örniga `weft::dialogs::answer_with(|request| vec!["/a.png".into()])` javob beradi, keyin `weft::dialogs::pump(app.root())` kerak.
 - Bu oynaning kodi, 95 KB atrofida, faqat şu element bor dasturlarga qöşiladi.
 
 ## Almaşiş buferi
 
-Matn maydonlari va `CodeEditor` tizim buferi orqali nusxa oladi, kesadi va qöyadi, şuning uçun matn boşqa dasturlarga ötadi va qaytadi. Bir qatorli maydonda qöyilgan matndagi qator uzilişlari böşliqqa aylanadi. Ctrl+Z özgarişni bekor qiladi, Ctrl+Shift+Z yoki Ctrl+Y uni qaytaradi (macOS'da — Cmd); terilgan söz — bitta qadam. Dastur maydonga boşqa matn yozsa, tarix yangidan boşlanadi. `copyText(text)` istalgan işlovçidan nusxa oladi; Rust'da `weft::clipboard::set` va `weft::clipboard::get` bor.
+Matn maydonlari va `CodeEditor` tizim buferi orqali nusxa oladi, kesadi va qöyadi, şuning uçun matn boşqa dasturlarga ötadi va qaytadi. Bir qatorli maydonda qöyilgan matndagi qator uzilişlari böşliqqa aylanadi. Ctrl+Z özgarişni bekor qiladi, Ctrl+Shift+Z yoki Ctrl+Y uni qaytaradi (macOS'da — Cmd); terilgan söz — bitta qadam. Ikki marta bosiş sözni tanlaydi va keyin surilsa, tanlov sözma-söz davom etadi; uç marta bosiş `TextInput` içidagi hamma matnni yoki `TextArea` dagi abzatsni tanlaydi. Tanlovni maydon çetidan taşqariga sursangiz, matn özi aylanadi: siçqonça qança uzoq bölsa, şunça tez; `TextArea` ğildirak bilan ham aylanadi. Home va End qator çetlariga, Ctrl/Cmd bilan esa matn çetlariga olib boradi. Dastur maydonga boşqa matn yozsa, tarix yangidan boşlanadi. `copyText(text)` istalgan işlovçidan nusxa oladi; Rust'da `weft::clipboard::set` va `weft::clipboard::get` bor.
 
 ```weft
 Button { text: "Yölni nusxalaş"; onClicked: copyText(chosen) }
@@ -204,7 +204,7 @@ Window {
 
 ## Soyalar
 
-`Rectangle`da ikkita soya böla oladi: `shadow` va `shadow2`, har birida `color`, `blur`, `x` va `y` bor. `shadow.inset: true` ikkalasini ichkariga buradi, element botiq körinadi. Bir tomondan yoruğlik, ikkinçi tomondan soya yumşoq relyef beradi:
+`Rectangle`da ikkita soya böla oladi: `shadow` va `shadow2`, har birida `color`, `blur`, `x` va `y` bor. `shadow.inset: true` ikkalasini içkariga buradi, element botiq körinadi. Bir tomondan yoruğlik, ikkinçi tomondan soya yumşoq relyef beradi:
 
 ```weft
 Rectangle {
@@ -229,11 +229,14 @@ Rectangle {
 
 ```weft
 Rectangle {
+  property bool on: false
+
   width: 120; height: 70; radius: 10
   color: on ? "#2563eb" : "#e5e7eb"
   opacity: on ? 1.0 : 0.4
   animate color: 300
   animate opacity: 300 easeOut
+  onClicked: on = !on
 }
 ```
 
@@ -255,6 +258,7 @@ for item in items: Card {
 - Çiqişda native renderer elementni daraxtda uşlab turadi (u hamon joylaştiriladi va çiziladi), söniş tugagunça, keyin uni taşlab yuboradi. Söniş tugaşidan oldin qaytib kelsa, çiqiş bekor qilinadi.
 - `weft render --time <ms>` soatni körsatilgan millisekundda muzlatadi, bu `enter` örtasidagi kadrni oliş uçun; oddiy `render` esa barqaror (töliq kirib kelgan) holatni körsatadi.
 - `Window`dagi `animations: false` bularning hammasini öçiradi: `animate`, `enter` va `exit` natijani darrov körsatadi. Uni dastur sozlamasiga bağlaş mumkin. Agar öquvçining tizimi kamroq harakat söragan bölsa, veb-sahifa buni özi qiladi.
+- Vebda (`--web`) `enter` — sahifa yuklanganda CSS animatsiyasi (fade, slide yoki scale). Jonli veb (`--live`) `enter`ni ham, `exit`ni ham körsatadi; tizimida harakatni kamaytirişni söragan odamga ikkalasi ham körsatilmaydi.
 
 ### Qalqib çiquvçi izohlar
 
@@ -268,7 +272,20 @@ Button {
 ```
 
 Eng içki elementning izohi körsatiladi, `\n` yangi qator boşlaydi, böş satr esa izoh yöqligini bildiradi. Vebda bu brauzerning oddiy `title`i.
-- Vebda (`--web`) `enter` — sahifa yuklanganda CSS animatsiyasi (fade, slide yoki scale). Jonli veb (`--live`) `enter`ni ham, `exit`ni ham körsatadi; tizimida harakatni kamaytirişni söragan odamga ikkalasi ham körsatilmaydi.
+
+### Ekran öquvçi dasturlar
+
+Ekran öquvçi dastur elementni öz matni bilan ataydi; matni yöq bölsa `tooltip`, maydonni esa `placeholder` bilan ham. `accessibleName` bularning hammasidan ustun: uni faqat ikonkali tugmalarga, surgiçlarga, rasm va grafiklarga, şuningdek matnning özi kam narsa aytadigan joylarga bering.
+
+```weft
+Slider {
+  accessibleName: "Ovoz balandligi"
+}
+```
+
+U odam işlatadigan yoki qaraydigan elementlarda bor: tugmalar, maydonlar, almaştirgiçlar, `Image`, `Icon`, `Canvas`, `Rectangle`, `ListView` va boşqalarda, lekin `Text`, `Row` va `Column`da yöq. U ekranda körinmaydi, şuning uçun uni ham tarjima qilişni unutmang. Böş satr öz nomi yöqligini bildiradi.
+
+Sahifalar bu nomlarni özi biladi. Oynadagi dastur ularni tizimga (UI Automation, NSAccessibility, AT-SPI) `accessibility` feature bilan yiğilganda aytadi: `weft-ui = { version = "0.2", features = ["accessibility"] }`. U odatda öçiq, çunki dasturni kattalaştiradi: Linuxda taxminan 1,5 MB, Windowsda 230 KB. U faqat ekran öquvçi dastur söragandan keyin işlaydi. Röyxatning körinmayotgan qatorlari röyxat aylantirilmagunça aytilmaydi.
 
 ## Rasmlar va ikonkalar
 
@@ -278,25 +295,25 @@ Row {
   align: center
 
   Svg {
-    source: "images/logo.svg"     // vektor: har qanday o'lcham va ekran masshtabida tiniq
+    source: "images/logo.svg"     // vektor: har qanday ölçam va ekran masştabida tiniq
     width: 48
     height: 48
   }
   Image {
-    source: "images/photo.jpg"    // PNG, JPEG, WebP; .svg ham vektor sifatida chiziladi
+    source: "images/photo.jpg"    // PNG, JPEG, WebP; .svg ham vektor sifatida çiziladi
     width: 120
     height: 80
     fit: cover
-    radius: 8                      // yumaloqlash; radius ≥ yarmi bo'lsa — doira
-  }                                // radius.topLeft/… burchak bo'yicha ham ishlaydi
+    radius: 8                      // yumaloqlaş; radius ≥ yarmi bölsa — doira
+  }                                // radius.topLeft/… burçak böyiça ham işlaydi
   Icon {
-    name: "search"                // ikonkalar ro'yxati «Elementlar» sahifasida
+    name: "search"                // ikonkalar röyxati «Elementlar» sahifasida
     size: 20                      // rangi — mavzu matni rangi yoki `color`
   }
 }
 ```
 
-SVĞdagi `currentColor` `color`dan olinadi, şuning uçun bir rangli SVG-ikonkalar mavzuga özi moslaşadi. Noma'lum ikonka nomi — maslahatli yiğiş xatosi. `svg` funksiyasisiz (kiçik qurilmalar uçun) faqat PNG qoladi. SVG içidagi matn (`<text>`) `svg-text` funksiyasi bilan çiziladi (+≈1 MB); ikonkalar va oddiy rasmlarga u kerak emas.
+SVG'dagi `currentColor` `color`dan olinadi, şuning uçun bir rangli SVG-ikonkalar mavzuga özi moslaşadi. Noma'lum ikonka nomi — maslahatli yiğiş xatosi. `svg` funksiyasisiz (kiçik qurilmalar uçun) faqat PNG qoladi. SVG içidagi matn (`<text>`) `svg-text` funksiyasi bilan çiziladi (+≈1 MB); ikonkalar va oddiy rasmlarga u kerak emas.
 
 ## Inglizça, rusça va özbekça
 
@@ -349,23 +366,27 @@ Kod mantiqan tabiiy öqilişi uçun bir neça söz sinonimga ega va siz yozgani�
 Window {
   property int count: 0          // int, real, bool, string, color, list<T>
   property string name: "Ann"
+  property real volume: 0.5
 
   Text {
-    width: parent.width / 2      // bog'lanish: o'zi qayta hisoblanadi
-    text: "Hello, {name}!"       // satrga qo'yish; \{ — oddiy qavs
+    width: parent.width / 2      // boğlaniş: özi qayta hisoblanadi
+    text: "Hello, {name}!"       // satrga qöyiş; \{ — oddiy qavs
     color: #2563eb               // #rgb, #rrggbb, #rrggbbaa, Color.red yoki "white"
   }
   Slider {
-    value <=> count              // ikki tomonlama bog'lanish
+    value <=> volume             // ikki tomonlama boğlaniş
   }
 }
 ```
 
 `color` `#rgb`, `#rgba`, `#rrggbb` yoki `#rrggbbaa` (`#` qöştirnoqsiz), nom bilan (`Color.red`
 yoki satrda `"white"`), yoki `rgb(…)` / `rgba(…)` bilan yoziladi. `Json { }` içida rang
-`"#rrggbbaa"` satri sifatida seriyalanadi.
+`"#rrggbbaa"` satri sifatida seriyalanadi. Bir rangdan boşqasini `lighten(c, amt)`,
+`darken(c, amt)`, `alpha(c, a)` va `mix(c1, c2, t)` yasaydi (sonlar 0 dan 1 gaça): siçqonça ustiga kelgandagi rang va mavzular uçun qulay.
 
 `Text` `font.size`, `font.bold`, `font.italic`, `font.mono` (harf va raqamlar bir xil enli, JetBrains Mono; qalini yöq), `font.letterSpacing` (harflar orasidagi oraliq, px) va `font.lineHeight` (qator balandligi, px; 0 — ölçamga qarab standart), şuningdek `wrap: true`, `maxLines` (N qatorga qisqartiriş, "…" bilan) va `textAlign` ni qabul qiladi.
+
+`selectable: true` bölsa, matnni siçqonça bilan tanlab, nusxalaş mumkin: suriş, ikki marta bosiş — söz (keyin surilsa, tanlov sözma-söz davom etadi), uç marta bosiş — butun matn, Ctrl/Cmd+A va Ctrl/Cmd+C. Shift+bosiş va Shift+strelkalar/Home/End mavjud tanlovni özgartiradi. Tanlovni `ScrollView` yoki `ListView` çetidan taşqariga sursangiz, içidagi özi aylanadi: siçqonça qança uzoq bölsa, şunça tez. Escape yoki boşqa joyni bosiş tanlovni olib taşlaydi. Tanlov bitta `Text` içida qoladi, Tab unda töxtamaydi, atrofidagi `onClicked` li kartoçka esa avvalgidek bosiladi.
 
 `Rectangle` burçaklarni `radius` bilan yumaloqlaydi; har bir burçakni alohida beriş mumkin — `radius.topLeft`, `radius.topRight`, `radius.bottomLeft`, `radius.bottomRight` (berilmagan burçak `radius` ni meros oladi) — chat pufaklari, segmentlar va kartoçkalar uçun. Çegara — `border.width` + `border.color`, yoki tomon böyiça: `border.top`, `border.right`, `border.bottom`, `border.left` (berilmagan tomon `border.width` ni meros oladi) — jadval va underline input uçun.
 
@@ -378,9 +399,10 @@ Window {
   id: root
 
   property string name
+  property int count: 0
   signal saved(string who, int times)
 
-  onCountChanged: root.saved(name, count)   // xossa o'zgarishiga javob
+  onCountChanged: root.saved(name, count)   // xossa özgarişiga javob
 
   Button {
     text: "Save"
@@ -401,7 +423,7 @@ Window {
 ```weft
 Window {
   property int count: 0
-  onReady: count = 10             // ishga tushganda bir marta bajariladi
+  onReady: count = 10             // işga tuşganda bir marta bajariladi
 }
 ```
 
@@ -415,9 +437,9 @@ Yoziş paytida ikkita element-blok yordam beradi. Ikkalasi ham, har qanday eleme
 
 ```weft
 Column {
-  Assert { count >= 0 }                 // faqat dev'dagi tekshiruv; yolg'on bo'lsa ogohlantiradi
-  Debug {                               // faqat debug / dev yig'ilishida chiziladi
-    Text { text: "count = {count}" }    // satr chop etish, o'zgaruvchilarni ko'rsatish, komponent qo'yish
+  Assert { count >= 0 }                 // faqat dev'dagi tekşiruv; yolğon bölsa ogohlantiradi
+  Debug {                               // faqat debug / dev yiğilişida çiziladi
+    Text { text: "count = {count}" }    // satr çop etiş, özgaruvçilarni körsatiş, komponent qöyiş
   }
 }
 ```
@@ -470,8 +492,8 @@ amrli `if` uçun ham işlaydi: `onClicked: if count < 10: count += 1`.
 
 ## Qiymat tanlaş: switch
 
-`switch` bir qiymatni variantlar töplamiga solıştırıb qiymat tanlaydi. Bu ifoda, şuning
-uçun tögridan-tögri boğlaşga töşadi — `? :` zanjiridan qisqa va ravşanroq:
+`switch` bir qiymatni variantlar töplamiga soliştirib qiymat tanlaydi. Bu ifoda, şuning
+uçun töğridan-töğri boğlanişga tuşadi — `? :` zanjiridan qisqa va ravşanroq:
 
 ```weft
 color: switch(kind) {
@@ -483,9 +505,9 @@ color: switch(kind) {
 ```
 
 - `{ }` ob'ekt kabi `kalit: qiymat` şakli; `weft fmt` qiymatlarni tekislaydi.
-- Yalonğoç kalit — enum varianti yoki — `string` qiymat uçun — öşa matn (`error` = `"error"`).
+- Yalanğoç kalit — enum varianti yoki — `string` qiymat uçun — öşa matn (`error` = `"error"`).
 - `else:` — standart qiymat. «Pastga tüşiş» va `break` yöq: har variant bitta qiymat beradi.
-- Bitta şox bir nеça kalitni qamray oladi: `0, 1, 2: "baby"`.
+- Bitta şox bir neça kalitni qamray oladi: `0, 1, 2: "baby"`.
 - `enum` uçun variantlar yiğişda **töliqlik**ka tekşiriladi — kompilyator esdan çiqqan
   variantni aytadi, barça variant qamralganda `else:` şart emas.
 
@@ -494,13 +516,13 @@ label: switch(justify) {
   start:  "left"
   center: "middle"
   end:    "right"
-  // between, around → kompilyator ularni yoki else: qoşişni soraydi
+  between, around: "spread"   // bu qatorsiz yiğiş töxtaydi va nima yetişmasligini aytadi
 }
 ```
 
 ## Enumlar
 
-`enum` — nomlangan variantlar töplami: holatni bir neçta ma'lum qiymatdan biri sifatida saqlaşning tоza usuli:
+`enum` — nomlangan variantlar töplami: holatni bir neçta ma'lum qiymatdan biri sifatida saqlaşning toza usuli:
 
 ```weft
 enum Status { todo doing done }
@@ -531,7 +553,7 @@ Window {
 ```weft
 property map<int> scores: { ann: 10, bob: 7 }
 
-property int annScore: scores["ann"]   // 10 — kalit bo'yicha izlash
+property int annScore: scores["ann"]   // 10 — kalit böyiça izlaş
 property int howMany:  scores.length   // 2
 ```
 
@@ -578,7 +600,7 @@ model User { string name  int age  bool admin }
 Window {
   property User src: { name: "Ann", age: 30, admin: true }
   property string json: toJson(src)          // {"name":"Ann","age":30,"admin":true}
-  property User back: fromJson(json)          // User ga qayta o'qildi
+  property User back: fromJson(json)          // User ga qayta öqildi
 
   Text { text: "{back.name}, {back.age}" }
 }
@@ -591,7 +613,7 @@ Window {
 
 ## HTTP
 
-`Http` serverdan ma'lumot oladi. Unga `url` bering (ixtiyoriy `method` va `body` ham); u sörovni özi boşlaydi va natijani çiqışlar hamda signallar orqali qaytaradi, şuning uçun interfeys qotib qolmaydi.
+`Http` serverdan ma'lumot oladi. Unga `url` bering (ixtiyoriy `method` va `body` ham); u sörovni özi boşlaydi va natijani çiqişlar hamda signallar orqali qaytaradi, şuning uçun interfeys qotib qolmaydi.
 
 ```weft
 model Repo { string name  int stargazers_count }
@@ -602,7 +624,7 @@ Window {
   Http {
     id: api
     url: "https://api.github.com/repos/rust-lang/rust"
-    onLoaded(body): repo = fromJson(body)   // to'g'ridan-to'g'ri model ga
+    onLoaded(body): repo = fromJson(body)   // töğridan-töğri model ga
     onFailed(err):  { }
   }
 
@@ -621,7 +643,7 @@ Http {
 }
 ```
 
-Boğlaş mumkin bölgan çiqışlar: `loading` (bool, sörov davomida rost), `status` (int HTTP kodi), `response` (javob matni), `ok` (bool, 2xx uçun rost).
+Boğlaş mumkin bölgan çiqişlar: `loading` (bool, sörov davomida rost), `status` (int HTTP kodi), `response` (javob matni), `ok` (bool, 2xx uçun rost).
 Signallar: muvaffaqiyatda `onLoaded(response)`, tarmoq xatosida `onFailed(error)`. `onLoaded` ni `fromJson` bilan juftlang — javobni `model`, `map` yoki `list` ga öqiş uçun. JSON massivi `list<Model>` ga öqiladi va `for` bilan çiziladi — `examples/http_list.weft` ga qarang.
 
 `url` özgarganda sörov qayta işga tuşadi, şuning uçun `url` ni holatga boğlab boşqaring. Mahalliy quriliş fonda, veb esa brauzerning `fetch` orqali oladi.
@@ -633,17 +655,24 @@ Rust loyihasida `Http` va `WebSocket` uçun `net` feature kerak: `cargo add weft
 `WebSocket` jonli ikki tomonlama ulanişni uşlab turadi. Ulaniş uçun `url` bering (`ws://` yoki `wss://`); matn xabar yuboriş uçun `send` ga yangi qiymat bering; `connected` va `message` ni öqing.
 
 ```weft
-WebSocket {
-  id: sock
-  url: "wss://echo.websocket.org"
-  onOpened:        log = "ulandi"
-  onMessage(text): log = "{log}\n← {text}"
-  onClosed:        log = "{log}\nuzildi"
-  onError(e):      log = "{log}\nxato: {e}"
-}
+Window {
+  property string log
+  property string draft
 
-Button { text: "Yuborish"; onClicked: sock.send = draft }
-Text   { text: sock.connected ? "onlayn" : "oflayn" }
+  WebSocket {
+    id: sock
+    url: "wss://echo.websocket.org"
+    onOpened:        log = "ulandi"
+    onMessage(text): log = "{log}\n← {text}"
+    onClosed:        log = "{log}\nuzildi"
+    onError(e):      log = "{log}\nxato: {e}"
+  }
+
+  TextInput { text <=> draft; placeholder: "Xabar" }
+  Button { text: "Yuboriş"; onClicked: sock.send = draft }
+  Text { text: sock.connected ? "onlayn" : "oflayn" }
+  Text { text: log }
+}
 ```
 
 Kirişlar: `url`, `send` (qiymat beriş yuboradi; har özgargan qiymat jönatiladi). Çiqişlar: `connected` (bool), `message` (oxirgi kelgan matn). Signallar: `onOpened()`, `onMessage(text)`, `onClosed()`, `onError(error)`. Native quriliş soketni (tungstenite) fon oqimida yuritadi, veb esa brauzerning `WebSocket` dan foydalanadi. Misol `examples/websocket_demo.weft`. Bir xil matnni ketma-ket ikki marta yuboriş uçun uni özgartiring (yuboriş `send` özgarganda işlaydi).
@@ -664,11 +693,11 @@ Window {
   }
 
   Text { text: "{seconds}s" }
-  Button { text: running ? "Pause" : "Resume"  onClicked: running = !running }
+  Button { text: running ? "Pause" : "Resume"; onClicked: running = !running }
 }
 ```
 
-Kiritişlar: `interval` (ms, standart 1000), `running` (standart true). Çiqış: `ticks` (int, jami tiklar). Signal: `onTick(count)`. `running` ni false qilsak töxtaydi; true qilsak interval yangidan boşlanadi. Native oyna siklidan, veb esa `setInterval` dan boşqaradi.
+Kiritişlar: `interval` (ms, standart 1000), `running` (standart true). Çiqiş: `ticks` (int, jami tiklar). Signal: `onTick(count)`. `running` ni false qilsak töxtaydi; true qilsak interval yangidan boşlanadi. Native oyna siklidan, veb esa `setInterval` dan boşqaradi.
 
 ## Saqlaş (persistence)
 
@@ -679,8 +708,8 @@ Window {
   @persist property int count: 0
   @persist property string name: "friend"
 
-  Text { text: "{count} marta ochildi" }
-  Button { text: "+1"  onClicked: count = count + 1 }
+  Text { text: "{count} marta oçildi" }
+  Button { text: "+1"; onClicked: count += 1 }
 }
 ```
 
@@ -704,18 +733,18 @@ component Card: Rectangle {
 Window {
   Card {
     title: "Hi"
-    radius: 4                    // nusxa xossalari komponentnikini almashtiradi
+    radius: 4                    // nusxa xossalari komponentnikini almaştiradi
   }
 }
 ```
 
-Komponent içidagi nomlar taşqaridagilarni körmaydi. Katta komponentlar öz fayl va papkalariga çiqariladi — qarang: [Bir neça fayldan iborat loyiha](04-project.md).
+Komponent içidagi nomlar taşqaridan körinmaydi. Katta komponentlar öz fayl va papkalariga çiqariladi — qarang: [Bir neça fayldan iborat loyiha](04-project.md).
 
-### İçki elementlar örni (`Slot`)
+### Içki elementlar örni (`Slot`)
 
 Komponent nusxasi içida yozilgan elementlar odatda uning öz elementlaridan keyin turadi. Ular boşqa joyda turişi uçun öşa yerga `Slot {}` qöying, istalgan çuqurlikda:
 
-```
+```weft
 component Card: Column {
   Rectangle { height: 40; /* tepa qism */ }
   Slot {}                               // nusxaning içidagilar şu yerga tuşadi
@@ -728,6 +757,46 @@ Card {
 ```
 
 `Slot` `if` yoki `for` içida bölişi mumkin emas. `Slot`ga tuşgan element uçun `parent` avvalgidek nusxaning özi.
+
+## Platforma şartlari
+
+`platform` faqat yiğilayotgan platformaning tarmoğini qoldiradi; qolganlari kompilyatsiyada butunlay olib taşlanadi (Rust'dagi `#[cfg]` kabi), şuning uçun boşqa platformalarning kodi dasturga tuşmaydi:
+
+```weft
+platform windows {
+  Button { text: "Explorer'da oçiş" }
+} else platform android or ios {
+  Button { text: "Ulaşiş" }
+} else platform desktop {
+  Button { text: "Papkani oçiş" }
+} else {
+  Text { text: "—" }
+}
+```
+
+Nomlar: `windows`, `linux`, `macos`, `android`, `ios`, `web`, `embedded`; guruhlar: `desktop` (windows/linux/macos), `mobile` (android/ios), `client` (serverdan boşqa hammasi). Platformani `weft build --target <name>` yoki `--web` belgilaydi; `include_weft!` uni Cargo maqsadidan oladi. Jonli köriniş va `weft render` şu kompyuterni (desktop) işlatadi.
+
+## Omborlar (umumiy holat)
+
+`store` — butun dastur uçun bitta holat ombori: uni yuqori darajada bir marta e'lon qiling, keyin xossalarini istalgan joydan `Name.prop` deb öqing va özgartiring. Holatni komponentlar xossalari orqali pastga uzatiş kerak bölmaydi.
+
+```weft
+store Cart {
+  property int items: 0
+  property real price: 4.50
+}
+
+component Badge: Text {
+  text: "{Cart.items} ta — {fixed(Cart.items * Cart.price, 2)}"   // ombordan öqiydi
+}
+
+Window {
+  Badge {}
+  Button { text: "Qöşiş"; onClicked: Cart.items += 1 }              // omborni özgartiradi
+}
+```
+
+Omborda faqat `property` e'lonlari böladi. Uning xossasini öqiydigan har bir boğlaniş, özgariş qayerda bölişidan qat'i nazar, yangilanadi. Omborlar interpretatorda, native yiğilişda va vebda bir xil işlaydi.
 
 ## Oldin köriş (preview)
 
@@ -747,7 +816,7 @@ component Alert: Rectangle {
 }
 ```
 
-- Yalonğoç `@preview { … }` (nomsiz) — yagona standart misol.
+- Yalanğoç `@preview { … }` (nomsiz) — yagona standart misol.
 - `@preview each k in ["error", "warning", "success"] { title: "Alert" }` bitta parametrni bir
   neça qiymat böylab yoyadi — har qiymatga bitta karta.
 - Köp variant yoki toza komponent fayli yonidagi `alert.preview.weft`'da turişi mumkin, u yerda
@@ -764,11 +833,11 @@ theme Brand: material {
 }
 
 Window {
-  theme: Brand             // yalong'oç nom; şuningdek material, fluent, cupertino, …
+  theme: Brand             // yalanğoç nom; şuningdek material, fluent, cupertino, …
 }
 ```
 
-Mavzu tögridan-tögri nomlanadi — `theme: Brand`, `theme: material` — qöştirnoqsiz (`"fluent-dark"`
+Mavzu töğridan-töğri nomlanadi — `theme: Brand`, `theme: material` — qöştirnoqsiz (`"fluent-dark"`
 kabi satr ham işlaydi va `-dark` variantni tanlaş uçun kerak). Öz mavzungiz içki mavzu (yoki
 özingizning boşqa mavzungiz) asosida quriladi va faqat kerakli qiymatlarni özgartiradi. Mavzu nomi yoki qiymatidagi xato yiğişni maslahat bilan töxtatadi. Elementlar katalogi bilan barça mavzular [Mavzular va katalog](themes.html) sahifasida; işga tuşirişda mavzuni almaştiriş mumkin: `weft run app.weft --theme cupertino-dark`.
 
@@ -777,7 +846,8 @@ Mavzu qiymatlarini öz komponentlaringizda oliş mumkin — `theme.primary`, `th
 ```weft
 Rectangle {
   color: theme.surface
-  border: theme.border
+  border.width: 1
+  border.color: theme.border
   radius: theme.radius
 }
 ```

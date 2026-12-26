@@ -93,6 +93,7 @@ pub fn generate(prog: &Program, width: f32, height: f32) -> Result<String, Strin
  .w-sep>:not(:last-child)::after{{content:"";position:absolute;left:0;right:0;top:calc(100% + var(--gap)/2);height:1px;background:var(--line);opacity:.6;pointer-events:none}}
  .w-list>*{{height:var(--row)!important;min-height:0}}
  .w-text{{align-content:center}}
+ .w-sel{{-webkit-user-select:text;user-select:text;cursor:text}}
  .w-text:empty::before{{content:"\200b"}}
  .w-btn{{border:{edge};border-radius:{radius}px;padding:7px 14px;min-height:32px;background:var(--surf);color:{label};cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;white-space:pre}}
  .w-pri{{border:none;background:var(--pri);color:var(--on);font-weight:700}}
@@ -127,6 +128,7 @@ const ICONS = {{{icons}}};
 function _t(x){{return x==null?'':String(x)}}
 function _esc(x){{x=_t(x);return !/[&"<]/.test(x)?x:x.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}}
 function _tip(x){{x=_t(x);return x&&' title="'+_esc(x)+'"'}}
+function _name(x,role){{x=_t(x);return x&&(role&&' role="'+role+'"')+' aria-label="'+_esc(x)+'"'}}
 function _col(c){{var m=String(c).match(/rgba?\(([^)]+)\)/);if(m){{var p=m[1].split(',');return[+p[0]||0,+p[1]||0,+p[2]||0,p[3]==null?1:+p[3]]}}var h=String(c).replace('#','');if(h.length>=6)return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16),h.length>=8?parseInt(h.slice(6,8),16)/255:1];return[0,0,0,1]}}
 function _cs(a){{return'rgba('+Math.round(a[0])+','+Math.round(a[1])+','+Math.round(a[2])+','+(+a[3]).toFixed(3)+')'}}
 function _shade(c,t,m){{var a=_col(c);m=Math.min(Math.max(m,0),1);return _cs([a[0]+(t-a[0])*m,a[1]+(t-a[1])*m,a[2]+(t-a[2])*m,a[3]])}}
@@ -341,6 +343,8 @@ impl Gen<'_> {
             click.push_str(" tabindex=\\\"0\\\" role=\\\"button\\\"");
         }
         let input = self.input_attr(id);
+        // The element that is called so lies inside the outer one.
+        let inner = self.name_attr(id, "").map(|n| format!("'+{n}+'")).unwrap_or_default();
 
         let html = match kind {
             "Window" => format!("'<div class=\\\"w-col w-win\\\" style=\"'+{style}+'\">'+{children}+'</div>'"),
@@ -348,16 +352,13 @@ impl Gen<'_> {
             "Row" => format!("'<div class=\\\"w-row\\\" style=\"'+{style}+'\"{click}>'+{children}+'</div>'"),
             "Text" => {
                 let text = self.prop_js(id, "text");
-                format!("'<div class=\\\"w-text\\\" style=\"'+{style}+'\"{click}>'+_esc({text})+'</div>'")
+                let sel = self.class_if(id, "selectable", "w-sel");
+                format!("'<div class=\\\"w-text{sel}\\\" style=\"'+{style}+'\"{click}>'+_esc({text})+'</div>'")
             }
             "Button" => {
                 let text = self.prop_js(id, "text");
                 let c = self.handler_attr(id, "clicked");
-                let pri = match self.css(id, "primary") {
-                    Some(Css::Text(t)) if t == "true" => " w-pri".to_string(),
-                    Some(Css::Js(j)) => format!("'+(({j})?' w-pri':'')+'"),
-                    _ => String::new(),
-                };
+                let pri = self.class_if(id, "primary", "w-pri");
                 format!("'<button class=\\\"w-btn{pri}\\\" style=\"'+{style}+'\"{c}>'+_esc({text})+'</button>'")
             }
             "TextInput" => {
@@ -372,7 +373,7 @@ impl Gen<'_> {
                 let checked = self.prop_js(id, "checked");
                 let role = if kind == "Switch" { " role=\\\"switch\\\"" } else { "" };
                 format!(
-                    "'<label class=\\\"w-ck\\\" style=\"'+{style}+'\"><input type=\\\"checkbox\\\"{role}{input} '+(({checked})?'checked':'')+'>'+_esc({text})+'</label>'"
+                    "'<label class=\\\"w-ck\\\" style=\"'+{style}+'\"><input type=\\\"checkbox\\\"{role}{input}{inner} '+(({checked})?'checked':'')+'>'+_esc({text})+'</label>'"
                 )
             }
             "Rectangle" => format!("'<div class=\\\"w-col\\\" style=\"'+{style}+'\"{click}>'+{children}+'</div>'"),
@@ -415,7 +416,7 @@ impl Gen<'_> {
                     format!("([{}][{current}||0]||String)()", bodies.join(","))
                 };
                 format!(
-                    "'<div class=\\\"w-col\\\" style=\"'+{style}+'\"><div class=\\\"w-tabs\\\" role=\\\"tablist\\\">'+{head}+'</div>'+{body}+'</div>'"
+                    "'<div class=\\\"w-col\\\" style=\"'+{style}+'\"><div class=\\\"w-tabs\\\" role=\\\"tablist\\\"{inner}>'+{head}+'</div>'+{body}+'</div>'"
                 )
             }
             "Navigator" => {
@@ -467,7 +468,7 @@ impl Gen<'_> {
                 let max = dflt(self.prop_js(id, "max"), "1");
                 // Fill fraction = (value-min)/(max-min), clamped; recomputed on every render.
                 format!(
-                    "(function(v,lo,hi){{var k=hi>lo?Math.max(0,Math.min(1,(v-lo)/(hi-lo))):0;return '<div class=\\\"w-prog\\\" style=\"'+{style}+'\"><span style=\\\"width:'+(k*100)+'%\\\"></span></div>'}})(Number({val}),Number({min}),Number({max}))"
+                    "(function(v,lo,hi){{var k=hi>lo?Math.max(0,Math.min(1,(v-lo)/(hi-lo))):0;return '<div class=\\\"w-prog\\\" role=\\\"progressbar\\\" aria-valuenow=\\\"'+v+'\\\" aria-valuemin=\\\"'+lo+'\\\" aria-valuemax=\\\"'+hi+'\\\" style=\"'+{style}+'\"><span style=\\\"width:'+(k*100)+'%\\\"></span></div>'}})(Number({val}),Number({min}),Number({max}))"
                 )
             }
             "RadioButton" => {
@@ -484,7 +485,7 @@ impl Gen<'_> {
                 let text = self.prop_js(id, "text");
                 let checked = self.prop_js(id, "checked");
                 format!(
-                    "'<label class=\\\"w-ck\\\" style=\"'+{style}+'\"><input type=\\\"radio\\\"{input} name=\\\"'+_esc({group})+'\\\" '+(({checked})?'checked':'')+'>'+_esc({text})+'</label>'"
+                    "'<label class=\\\"w-ck\\\" style=\"'+{style}+'\"><input type=\\\"radio\\\"{input}{inner} name=\\\"'+_esc({group})+'\\\" '+(({checked})?'checked':'')+'>'+_esc({text})+'</label>'"
                 )
             }
             "ComboBox" => {
@@ -507,7 +508,7 @@ impl Gen<'_> {
                 let row = if input.contains("data-le") { String::new() } else { self.row_attr() };
                 let (caret, picked) = (self.look_js(id, "caretColor"), self.look_js(id, "selectionColor"));
                 format!(
-                    "'<div class=\\\"w-code\\\" style=\"'+{style}+'\"><textarea spellcheck=\\\"false\\\" wrap=\\\"off\\\"{input}{row} data-code=\\\"'+_esc(JSON.stringify({code}))+'\\\" style=\\\"caret-color:'+{caret}+';--sel:'+{picked}+'\\\"'+(({locked})?' readonly':'')+'>\\n'+_esc({val})+'</textarea></div>'"
+                    "'<div class=\\\"w-code\\\" style=\"'+{style}+'\"><textarea spellcheck=\\\"false\\\" wrap=\\\"off\\\"{input}{row}{inner} data-code=\\\"'+_esc(JSON.stringify({code}))+'\\\" style=\\\"caret-color:'+{caret}+';--sel:'+{picked}+'\\\"'+(({locked})?' readonly':'')+'>\\n'+_esc({val})+'</textarea></div>'"
                 )
             }
             "Icon" => {
@@ -1259,6 +1260,15 @@ var _R=R;R=function(){{_R();try{{localStorage.setItem(K,JSON.stringify({{{saveob
         out
     }
 
+    /// The class of an element while its property is true, as the rest of a `class` attribute.
+    fn class_if(&self, id: NodeId, prop: &str, class: &str) -> String {
+        match self.css(id, prop) {
+            Some(Css::Text(t)) if t == "true" => format!(" {class}"),
+            Some(Css::Js(j)) => format!("'+(({j})?' {class}':'')+'"),
+            _ => String::new(),
+        }
+    }
+
     /// A property of the look, the default when it is not set.
     fn look_js(&self, id: NodeId, name: &str) -> String {
         match self.css(id, name) {
@@ -1314,6 +1324,11 @@ var _R=R;R=function(){{_R();try{{localStorage.setItem(K,JSON.stringify({{{saveob
         format!("{state} data-y=\\\"'+({y})+'\\\"")
     }
 
+    /// `accessibleName` as attributes, if the program gives one.
+    fn name_attr(&self, id: NodeId, role: &str) -> Option<String> {
+        self.css(id, "accessibleName").map(|_| format!("_name({},'{role}')", self.prop_js(id, "accessibleName")))
+    }
+
     /// Attributes any element may have, as a JS string: which element it is, how it comes and
     /// goes, whether it is off.
     fn common_attrs(&self, id: NodeId, row: &[u32]) -> String {
@@ -1344,6 +1359,17 @@ var _R=R;R=function(){{_R();try{{localStorage.setItem(K,JSON.stringify({{{saveob
         }
         if self.css(id, "tooltip").is_some() {
             out.push_str(&format!("+_tip({})", self.prop_js(id, "tooltip")));
+        }
+        let role = match node.kind {
+            // Named inside: see `node_js`.
+            "Checkbox" | "Switch" | "RadioButton" | "TabView" | "CodeEditor" => None,
+            "Svg" | "Icon" | "Canvas" | "Shader" | "Viewport3D" => Some("img"),
+            "Rectangle" if node.handlers.iter().any(|h| h.signal == "clicked") => Some(""),
+            "Rectangle" | "ListView" => Some("group"),
+            _ => Some(""),
+        };
+        if let Some(name) = role.and_then(|r| self.name_attr(id, r)) {
+            out.push_str(&format!("+{name}"));
         }
         match self.prop_js(id, "enabled") {
             v if v == "''" || v == "true" => {}

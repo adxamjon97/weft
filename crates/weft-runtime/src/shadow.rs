@@ -21,6 +21,8 @@ pub(crate) const MAX_BLUR: f32 = 200.0;
 const WIDE: f32 = 8.0;
 /// Kept corners: 2 MB at most.
 const KEEP: usize = 2 << 20;
+/// Pixels of a corner: round ones of many screens would take gigabytes, and have no shadow.
+const MOST: i64 = 1 << 24;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Look {
@@ -50,7 +52,7 @@ pub(crate) fn of(n: &NodeRc) -> Vec<Look> {
         if !n.touched(color) {
             return None;
         }
-        let real = |name| n.anim_value(name).as_real() as f32;
+        let real = |name| n.anim_value(name).as_px();
         let color = n.anim_value(color).as_color();
         let inset = n.get("shadow.inset").as_bool();
         (color & 0xff != 0).then(|| Look { color, blur: real(blur), x: real(x), y: real(y), inset })
@@ -180,6 +182,9 @@ fn tile(w: i32, h: i32, radii: [f32; 4], sigma: f32, far: i32) -> Option<Rc<Tile
         return Some(t);
     }
     let (tw, th) = (w + 2 * far, h + 2 * far);
+    if tw as i64 * th as i64 > MOST {
+        return None;
+    }
     let mut pm = Pixmap::new(tw as u32, th as u32)?;
     let mut paint = Paint { anti_alias: true, ..Paint::default() };
     paint.set_color(Color::WHITE);

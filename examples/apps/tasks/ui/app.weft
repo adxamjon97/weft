@@ -22,14 +22,14 @@ Window {
       text <=> draft
     }
     Button {
-      text: "Qo'shish"
+      text: "Qöşiş"
       primary: true
       enabled: draft != ""
       onClicked: add(draft)
     }
   }
   if tasks.length == 0: Text {
-    text: "Hozircha bo'sh"
+    text: "Hozirça böş"
   }
   ListView {
     grow: 1
@@ -41,7 +41,7 @@ Window {
         grow: 1
       }
       Button {
-        text: "O'chirish"
+        text: "Öçiriş"
         onClicked: remove(i)
       }
     }

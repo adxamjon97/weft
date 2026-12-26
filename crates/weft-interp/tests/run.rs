@@ -193,3 +193,92 @@ fn a_control_changed_by_the_user_keeps_its_binding() {
         assert!(tick.get("checked").as_bool());
     }
 }
+
+/// The window, after a few frames.
+fn alive(src: &str) -> Ui {
+    let mut ui = Ui::new(load("t.weft", src));
+    for _ in 0..3 {
+        ui.update();
+        weft_runtime::timer::pump(&ui.root);
+        weft_runtime::flush();
+    }
+    ui.snapshot(1.0);
+    ui
+}
+
+/// Sizes without sense are drawn as something, or not at all.
+#[test]
+fn numbers_at_the_edge() {
+    for v in [
+        "1.0 / 0",
+        "-1.0 / 0",
+        "0.0 / 0",
+        "-1000000",
+        "9223372036854775807",
+        "0",
+        "340282350000000000000000000000000000000.0",
+    ] {
+        alive(&format!(
+            r##"Window {{ width: 200; height: 200
+              Text {{ text: "Ağ"; font.size: {v}; x: {v}; y: 5 }}
+              Text {{ text: "Ağ"; font.letterSpacing: {v}; font.lineHeight: {v} }}
+              ListView {{ spacing: {v}; scrollY: {v}; Text {{ text: "a" }} }}
+              ListView {{ rowHeight: {v}; for i in 50: Text {{ text: "a" }} }}
+              Row {{ padding: {v}; margin: {v}; Icon {{ name: "add"; size: {v} }} }}
+              Rectangle {{ width: {v}; height: {v}; radius: {v}; border.width: {v}; border.color: "#fff"; shadow.color: "#000"; shadow.blur: {v} }}
+              Rectangle {{ width: 1000000000; height: 1000000000; radius: {v}; shadow.color: "#000"; shadow.blur: 9; shadow.inset: true }}
+              Rectangle {{ x: {v}; y: {v}; width: 9; height: 9; minWidth: {v}; maxHeight: {v}; aspectRatio: {v}; grow: {v} }}
+              CodeEditor {{ width: 90; height: 40; currentLine: 3 }}
+              Slider {{ min: 5; max: 1; value: {v} }}
+              ProgressBar {{ value: {v} }}
+              Canvas {{ width: 50; height: 50; onDraw: {{ rect(0, {v}, {v}, 9); line(0, 0, {v}, {v}); polyline([{v}, 34, {v}], 0, 50) }} }}
+              Svg {{ width: {v}; height: 5; source: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'><path d='M0 0h9'/></svg>" }}
+            }}"##
+        ));
+    }
+    let ui = alive(
+        r#"Window { property int zero: 0; property int least: -9223372036854775807 - 1
+          Text { text: "{1 % zero} {least % (zero - 1)} {-least} {len([1, 2]) + len(range(zero, 5, zero))}" }
+          Text { text: "{clamp(1, 5, 2)}{[1, 2][9]}" }
+        }"#,
+    );
+    assert_eq!(ui.root.children()[0].text("text"), "0 0 -9223372036854775808 2");
+}
+
+/// What would never end, or take all the memory, stops with a message in the console.
+#[test]
+fn programs_without_end_stop() {
+    alive("Window { signal s(); signal t(); onS: { t(); t() }; onT: { s(); s() }; onReady: s() }");
+    alive("Window { property int a: b + 1; property int b: a + 1; Text { text: \"{a}\" } }");
+    alive("Window { property int n: 0; onNChanged: n += 1; onReady: n = 1 }");
+    alive(
+        "Window { property int n: 0; Timer { interval: 0; running: true; onTick: n += 1 }; Timer { interval: 9223372036854775807; running: true } }",
+    );
+    let ui = alive("Window { property string s: \"a\"; onSChanged: s = s + s; onReady: s = \"ab\" }");
+    assert!(ui.root.text("s").len() <= 1 << 26);
+    let ui = alive(
+        "Window { height: 20; ListView { rowHeight: 10; for i in 9223372036854775807: Text { text: \"{i}\" } } }",
+    );
+    assert_eq!(ui.root.children().len(), 1);
+    let root = load("t.weft", "Window { for a in 1000: for b in 1000: Row {} }");
+    assert!((40_000..100_001).contains(&root.children().len()));
+}
+
+/// The time of a short text does not depend on the texts before it.
+#[test]
+fn a_long_text_does_not_slow_the_others_down() {
+    let many = "Window { for i in 400: Text { text: \"row {i}\" } }";
+    // The best of a few: another program on the computer can only make a try longer.
+    let time = || {
+        let try_once = || {
+            let from = std::time::Instant::now();
+            alive(many);
+            from.elapsed()
+        };
+        (0..5).map(|_| try_once()).min().unwrap()
+    };
+    let before = time();
+    alive("Window { width: 60; Text { maxLines: 2; width: 1; text: repeat(\"ab \", 20000) } }");
+    let after = time();
+    assert!(after < before * 8, "{before:?}, then {after:?}");
+}

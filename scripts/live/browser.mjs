@@ -54,6 +54,7 @@ async function chrome(program) {
       if (d.id) waits.get(d.id)(d);
       if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description);
     };
+    let held = false;
     const send = (method, params = {}) => new Promise(r => {
       waits.set(++last, r);
       ws.send(JSON.stringify({ id: last, method, params }));
@@ -80,8 +81,11 @@ async function chrome(program) {
         await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', text, ...all });
         await send('Input.dispatchKeyEvent', { type: 'keyUp', ...all });
       },
-      mouse: (type, p) =>
-        send('Input.dispatchMouseEvent', { type, ...p, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }),
+      mouse: (type, p) => {
+        if (type !== 'mouseMoved') held = type === 'mousePressed';
+        const button = held || type === 'mouseReleased' ? 'left' : 'none';
+        return send('Input.dispatchMouseEvent', { type, ...p, button, buttons: held ? 1 : 0, clickCount: 1 });
+      },
     };
   } catch (e) {
     await close();
@@ -119,7 +123,8 @@ async function webdriver(program, capabilities) {
     const js = code => call('POST', '/execute/sync', { script: 'return (window.wrappedJSObject || window).eval(arguments[0])', args: [code] });
     const act = action => call('POST', '/actions', { actions: [action] });
     const names = {
-      Tab: '\uE004', Enter: '\uE007', Escape: '\uE00C', ArrowRight: '\uE014', ArrowDown: '\uE015', F5: '\uE035',
+      Home: '\uE011', Tab: '\uE004', Enter: '\uE007', Escape: '\uE00C', ArrowRight: '\uE014', ArrowDown: '\uE015',
+      F5: '\uE035',
     };
     return {
       close,
@@ -142,10 +147,13 @@ async function webdriver(program, capabilities) {
         const down = value => ({ type: 'keyDown', value }), up = value => ({ type: 'keyUp', value });
         await act({ type: 'key', id: 'keys', actions: [...held.map(down), down(value), up(value), ...held.map(up)] });
       },
-      mouse: (type, { x, y }) => {
+      mouse: async (type, { x, y, modifiers = 0 }) => {
+        const shift = type => modifiers & 8 && act({ type: 'key', id: 'keys', actions: [{ type, value: '\uE008' }] });
         const move = { type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y) };
         const press = { mousePressed: 'pointerDown', mouseReleased: 'pointerUp' }[type];
-        return act({ type: 'pointer', id: 'mouse', actions: press ? [move, { type: press, button: 0 }] : [move] });
+        await shift('keyDown');
+        await act({ type: 'pointer', id: 'mouse', actions: press ? [move, { type: press, button: 0 }] : [move] });
+        await shift('keyUp');
       },
     };
   } catch (e) {

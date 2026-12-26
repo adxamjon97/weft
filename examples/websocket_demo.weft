@@ -46,7 +46,7 @@ Window {
         grow: 1
       }
       Button {
-        text: "Yuborish"
+        text: "Yuboriş"
         primary: true
         onClicked: {
           log = "{log}\n→ {draft}"

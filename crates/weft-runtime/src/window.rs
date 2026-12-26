@@ -11,7 +11,7 @@ use winit::dpi::LogicalSize;
 use winit::event::{ElementState, Ime, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::keyboard::{Key as WKey, KeyCode, NamedKey, PhysicalKey};
-use winit::window::{Window, WindowId};
+use winit::window::{CursorIcon, Window, WindowId};
 
 use crate::damage::{Area, Frame};
 use crate::ui::{Key, Ui};
@@ -22,8 +22,22 @@ pub type Tick = Box<dyn FnMut(&mut Ui) -> bool>;
 /// What `on_wake` is given to do.
 type OnWake = Box<dyn FnMut(&mut Ui)>;
 
+/// What comes to the loop of the window from other threads.
+enum Call {
+    Wake,
+    #[cfg(reader)]
+    Reader(accesskit_winit::WindowEvent),
+}
+
+#[cfg(reader)]
+impl From<accesskit_winit::Event> for Call {
+    fn from(e: accesskit_winit::Event) -> Call {
+        Call::Reader(e.window_event)
+    }
+}
+
 /// The way to the loop of the window, and whether `wake` was called before the window opened.
-static PROXY: Mutex<(Option<EventLoopProxy<()>>, bool)> = Mutex::new((None, false));
+static PROXY: Mutex<(Option<EventLoopProxy<Call>>, bool)> = Mutex::new((None, false));
 thread_local! {
     static ON_WAKE: RefCell<Option<OnWake>> = const { RefCell::new(None) };
     static KEEP_OPEN: Cell<bool> = const { Cell::new(false) };
@@ -44,7 +58,7 @@ pub fn wake() {
     let mut p = PROXY.lock().unwrap_or_else(|e| e.into_inner());
     match &p.0 {
         Some(x) => {
-            let _ = x.send_event(());
+            let _ = x.send_event(Call::Wake);
         }
         None => p.1 = true,
     }
@@ -57,6 +71,8 @@ struct App {
     surface: Option<softbuffer::Surface<Arc<Window>, Arc<Window>>>,
     /// The picture of the last frame.
     frame: Frame,
+    #[cfg(reader)]
+    reader: Option<crate::reader::Reader>,
     #[cfg(feature = "gpu")]
     gpu: Option<crate::gpu::Gpu>,
     /// The UI changed since the last upload (GPU path re-renders the UI layer only then).
@@ -65,12 +81,16 @@ struct App {
     #[cfg(feature = "gpu")]
     animating: Cell<bool>,
     cursor: (f32, f32),
+    /// The mouse is shown as a text cursor.
+    over_text: bool,
     /// The caret as the input method knows it.
     caret: Option<crate::node::Rect>,
     /// Current keyboard modifiers, for selection (Shift) and clipboard (Ctrl/Cmd) chords.
     mods: winit::keyboard::ModifiersState,
     title: String,
     next_tick: Instant,
+    /// When the next frame of a transition is due.
+    next_frame: Option<Instant>,
 }
 
 /// Open a window showing `ui` and run until it is closed.
@@ -81,7 +101,7 @@ pub fn run(ui: Ui) {
 pub fn run_with(ui: Ui, tick: Option<Tick>) {
     // Restore @persist properties and keep them saved as they change.
     crate::persist::install(&ui.root);
-    let event_loop = EventLoop::new().unwrap_or_else(|e| {
+    let event_loop = EventLoop::with_user_event().build().unwrap_or_else(|e| {
         eprintln!("error: cannot open a window: {e}");
         std::process::exit(1)
     });
@@ -91,7 +111,7 @@ pub fn run_with(ui: Ui, tick: Option<Tick>) {
         if std::mem::take(&mut p.1)
             && let Some(x) = &p.0
         {
-            let _ = x.send_event(());
+            let _ = x.send_event(Call::Wake);
         }
     }
     let mut app = App {
@@ -100,16 +120,20 @@ pub fn run_with(ui: Ui, tick: Option<Tick>) {
         window: None,
         surface: None,
         frame: Frame::default(),
+        #[cfg(reader)]
+        reader: None,
         #[cfg(feature = "gpu")]
         gpu: None,
         dirty: Rc::new(Cell::new(true)),
         #[cfg(feature = "gpu")]
         animating: Cell::new(false),
         cursor: (0.0, 0.0),
+        over_text: false,
         caret: None,
         mods: winit::keyboard::ModifiersState::empty(),
         title: String::new(),
         next_tick: Instant::now(),
+        next_frame: None,
     };
     event_loop.run_app(&mut app).expect("event loop failed");
 }
@@ -156,11 +180,17 @@ impl App {
     }
 
     fn paint(&mut self) {
+        #[cfg(reader)]
+        if let Some(r) = self.reader.as_mut() {
+            r.painted();
+        }
         #[cfg(feature = "gpu")]
         if self.paint_gpu() {
             return;
         }
         let (Some(window), Some(surface)) = (self.window.clone(), self.surface.as_mut()) else { return };
+        let start = Instant::now();
+        let due = self.next_frame.take();
         let size = window.inner_size();
         let (Some(w), Some(h)) = (NonZeroU32::new(size.width), NonZeroU32::new(size.height)) else { return };
         let scale = window.scale_factor() as f32;
@@ -190,11 +220,20 @@ impl App {
         }
         window.pre_present_notify();
         let _ = buf.present();
-        // Keep frames coming while a transition is in flight.
+        // Keep frames coming while a transition is in flight, no faster than the screen shows them:
+        // presenting from memory does not wait for the screen.
         if crate::node::animations_active() {
-            window.request_redraw();
+            let hz = window.current_monitor().and_then(|m| m.refresh_rate_millihertz()).filter(|hz| *hz > 0);
+            self.next_frame = Some(frame_after(due, start, hz.unwrap_or(60_000)));
         }
     }
+}
+
+/// The time of the frame after the one drawn at `start`. `due` is when that one was to be drawn: counting
+/// from it keeps the pace even when the loop wakes up late. `mhz` is the refresh rate in millihertz.
+fn frame_after(due: Option<Instant>, start: Instant, mhz: u32) -> Instant {
+    let period = Duration::from_secs_f64(1000.0 / mhz as f64);
+    (due.unwrap_or(start).min(start) + period).max(start)
 }
 
 fn function_key(k: &WKey) -> Option<&'static str> {
@@ -270,13 +309,15 @@ fn chord(ctrl: bool, shift: bool, alt: bool, key: &str) -> String {
     )
 }
 
-impl ApplicationHandler for App {
+impl ApplicationHandler<Call> for App {
     fn resumed(&mut self, el: &ActiveEventLoop) {
         if self.window.is_some() {
             return;
         }
         let mut attrs = Window::default_attributes()
             .with_title(self.ui.title())
+            // Screen readers have to know the window before it appears.
+            .with_visible(cfg!(not(reader)))
             .with_inner_size(LogicalSize::new(self.ui.width as f64, self.ui.height as f64));
         let least = |name| self.ui.root.len(name).unwrap_or(0.0) as f64;
         let (w, h) = (least("minWidth"), least("minHeight"));
@@ -284,6 +325,10 @@ impl ApplicationHandler for App {
             attrs = attrs.with_min_inner_size(LogicalSize::new(w, h));
         }
         let window = Arc::new(el.create_window(attrs).expect("cannot create a window"));
+        #[cfg(reader)]
+        if let Some(p) = PROXY.lock().unwrap_or_else(|e| e.into_inner()).0.clone() {
+            self.reader = Some(crate::reader::Reader::new(el, &window, p));
+        }
         #[cfg(feature = "gpu")]
         {
             self.gpu = crate::gpu::Gpu::new(window.clone());
@@ -305,12 +350,18 @@ impl ApplicationHandler for App {
             }
         })));
         crate::clipboard::connect(&window);
+        #[cfg(reader)]
+        window.set_visible(true);
         self.window = Some(window);
         self.redraw();
     }
 
     fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         let scale = self.window.as_ref().map_or(1.0, |w| w.scale_factor() as f32);
+        #[cfg(reader)]
+        if let (Some(r), Some(w)) = (self.reader.as_mut(), &self.window) {
+            r.window_event(w, &event);
+        }
         match event {
             WindowEvent::CloseRequested => {
                 self.ui.root.emit("closeRequested", &[]);
@@ -329,7 +380,8 @@ impl ApplicationHandler for App {
                     self.redraw();
                 }
             }
-            WindowEvent::CursorLeft { .. } => self.ui.pointer_move(-1.0, -1.0),
+            // What is held stays held outside of the window too.
+            WindowEvent::CursorLeft { .. } if !self.ui.is_dragging() => self.ui.pointer_move(-1.0, -1.0),
             WindowEvent::MouseWheel { delta, .. } => {
                 let dy = match delta {
                     winit::event::MouseScrollDelta::LineDelta(_, y) => -y * 48.0,
@@ -340,6 +392,7 @@ impl ApplicationHandler for App {
             WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => {
                 let (x, y) = self.cursor;
                 match state {
+                    ElementState::Pressed if self.mods.shift_key() => self.ui.pointer_down_with_shift(x, y),
                     ElementState::Pressed => self.ui.pointer_down(x, y),
                     ElementState::Released => self.ui.pointer_up(x, y),
                 }
@@ -424,7 +477,18 @@ impl ApplicationHandler for App {
         }
     }
 
-    fn user_event(&mut self, _: &ActiveEventLoop, (): ()) {
+    fn user_event(&mut self, _: &ActiveEventLoop, call: Call) {
+        match call {
+            Call::Wake => {}
+            #[cfg(reader)]
+            Call::Reader(what) => {
+                if let Some(r) = self.reader.as_mut() {
+                    r.asked(what, &mut self.ui);
+                    self.redraw();
+                }
+                return;
+            }
+        }
         // out of its place while it runs: it may set another one
         if let Some(mut f) = ON_WAKE.with(|w| w.borrow_mut().take()) {
             f(&mut self.ui);
@@ -448,6 +512,11 @@ impl ApplicationHandler for App {
         let mut wake: Option<Instant> = (fetching || ws_live).then(|| Instant::now() + Duration::from_millis(30));
         if let Some(w) = &self.window {
             crate::dialogs::pump_over(&self.ui.root, w);
+            let over_text = self.ui.over_text();
+            if over_text != self.over_text {
+                w.set_cursor(if over_text { CursorIcon::Text } else { CursorIcon::Default });
+                self.over_text = over_text;
+            }
             // Input methods only where there is text to type, and their list at the caret.
             let caret = self.ui.caret();
             if caret != self.caret {
@@ -462,12 +531,25 @@ impl ApplicationHandler for App {
                 self.caret = caret;
             }
         }
-        if let Some(t) = self.ui.pump_tooltip() {
+        #[cfg(reader)]
+        if let (Some(r), Some(w)) = (self.reader.as_mut(), &self.window)
+            && let Some(t) = r.tell(&self.ui, w.scale_factor() as f32)
+        {
+            wake = Some(wake.map_or(t, |w| w.min(t)));
+        }
+        for t in [self.ui.pump_tooltip(), self.ui.pump_drag()].into_iter().flatten() {
             wake = Some(wake.map_or(t, |w| w.min(t)));
         }
         // Timers schedule their own next deadline; fold it into the wake time.
         if let Some(t) = crate::timer::pump(&self.ui.root) {
             wake = Some(wake.map_or(t, |w| w.min(t)));
+        }
+        if let (Some(t), Some(w)) = (self.next_frame, &self.window) {
+            if Instant::now() >= t {
+                w.request_redraw();
+            } else {
+                wake = Some(wake.map_or(t, |w| w.min(t)));
+            }
         }
         if let Some(tick) = self.tick.as_mut() {
             let now = Instant::now();
@@ -483,8 +565,25 @@ impl ApplicationHandler for App {
             }
             wake = Some(wake.map_or(self.next_tick, |w| w.min(self.next_tick)));
         }
-        if let Some(w) = wake {
-            el.set_control_flow(ControlFlow::WaitUntil(w));
-        }
+        // A deadline left from before is in the past and would keep the loop spinning.
+        el.set_control_flow(wake.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frames_follow_the_screen() {
+        let t = Instant::now();
+        let ms = Duration::from_millis;
+        assert_eq!(frame_after(None, t, 50_000), t + ms(20));
+        // Drawn 5 ms late: the next one is still on time.
+        assert_eq!(frame_after(Some(t), t + ms(5), 50_000), t + ms(20));
+        // Drawn early, because the pointer moved: a whole period from now.
+        assert_eq!(frame_after(Some(t + ms(10)), t, 50_000), t + ms(20));
+        // Slower than the screen: at once, without catching up on what was missed.
+        assert_eq!(frame_after(Some(t), t + ms(70), 50_000), t + ms(70));
     }
 }

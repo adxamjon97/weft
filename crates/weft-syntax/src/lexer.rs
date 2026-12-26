@@ -66,7 +66,8 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
 /// Lex `src[start..end]`, keeping spans relative to the whole `src`.
 pub fn lex_range(src: &str, start: usize, end: usize) -> Result<Vec<Token>, Diagnostic> {
     let b = src.as_bytes();
-    let mut i = start;
+    // The mark that some editors put at the start of a file is not a part of the text.
+    let mut i = start + if src[start..end].starts_with('\u{feff}') { 3 } else { 0 };
     let mut out = Vec::new();
     let mut nl = false;
     while i < end {
@@ -139,7 +140,10 @@ pub fn lex_range(src: &str, start: usize, end: usize) -> Result<Vec<Token>, Diag
             }
             let text: String = src[s..i].chars().filter(|&c| c != '_').collect();
             if real {
-                Tok::Real(text.parse().unwrap())
+                match text.parse::<f64>() {
+                    Ok(v) if v.is_finite() => Tok::Real(v),
+                    _ => return Err(Diagnostic::new("number is too large", Span::new(s, i))),
+                }
             } else {
                 match text.parse() {
                     Ok(v) => Tok::Int(v),
@@ -150,8 +154,8 @@ pub fn lex_range(src: &str, start: usize, end: usize) -> Result<Vec<Token>, Diag
             }
         } else if c == b'#' {
             i += 1;
-            while i < end && b[i].is_ascii_hexdigit() {
-                i += 1;
+            for ch in src[i..end].chars().take_while(|c| c.is_alphanumeric()) {
+                i += ch.len_utf8();
             }
             match parse_color(&src[s + 1..i]) {
                 Some(v) => Tok::Color(v),
@@ -169,7 +173,8 @@ pub fn lex_range(src: &str, start: usize, end: usize) -> Result<Vec<Token>, Diag
                 return Err(Diagnostic::new(r#"unterminated `"""` string"#, Span::new(i, i + 3)));
             };
             i = body + close + 3;
-            Tok::Str(vec![StrPiece::Text(src[body..body + close].to_string())])
+            // The same text whichever line ends the file has.
+            Tok::Str(vec![StrPiece::Text(src[body..body + close].replace("\r\n", "\n"))])
         } else if c == b'"' {
             let (pieces, next) = lex_string(src, i, end)?;
             i = next;
@@ -216,8 +221,9 @@ pub fn lex_range(src: &str, start: usize, end: usize) -> Result<Vec<Token>, Diag
                             b'@' => Tok::At,
                             _ => {
                                 let ch = src[i..].chars().next().unwrap();
+                                let hint = if ch == '\'' { "; a string is written in double quotes" } else { "" };
                                 return Err(Diagnostic::new(
-                                    format!("unexpected character `{ch}`"),
+                                    format!("unexpected character `{ch}`{hint}"),
                                     Span::new(i, i + ch.len_utf8()),
                                 ));
                             }

@@ -8,21 +8,23 @@
 | `weft run app.weft --component Card` | only the `Card` component (with the data from `preview Card`) |
 | `weft check app.weft` | check without running |
 | `weft fmt <file or folder>` | bring to one style (2 spaces, one property per line); warns on lines over 120 chars (a hint, never a failure); `--check` only checks; `--lang en\|ru\|uz` rewrites the code in that language |
-| `weft render app.weft -o app.png --scale 2` | draw to PNG without a window |
+| `weft render app.weft -o app.png --scale 2` | draw to PNG without a window; `--size 800x600`, `--time <ms>` for a moment of an `enter` transition |
 | `weft build --native app.weft` | compile to a small, stripped native binary (see [Targets](06-web.md)) |
 | `weft build --native --debug app.weft` | fast preview binary: plain debug profile (no LTO), recompiles in a fraction of the time; uses the Cranelift backend when a nightly toolchain has it |
 | `weft build --web app.weft -o app.html` | export the screen as a self-contained static HTML page |
 | `weft build --web --live app.weft` | interactive page: handlers, bindings, `if`/`for` run in the browser (flex layout) |
+| `weft build --browser <folder>` | the whole program with its Rust as a page, WebAssembly (see [Targets](06-web.md)) |
 | `weft gen app.weft App` | show the generated Rust code |
 | `weft docs [folder]` | build this site |
 | `weft schema` | element descriptions as JSON (for editors) |
 | `weft test [folder] [--update] [name]` | UI tests from `*.test.weft` files, no window |
 | `weft new <name>` | scaffold a starter app (Cargo project + `ui/app.weft`) |
-| `weft add [name ...] [--force] [--lang ru]` | copy a ready Weft Kit component into `components/` (no name: the list) |
+| `weft add [name ...] [--force] [--lang en\|ru\|uz]` | copy a ready Weft Kit component into `components/` (no name: the list) |
 | `weft build --target <name> app.weft` | build for a platform (see Platforms below) |
 | `weft serve app.weft [--port N]` | dev server: serves the live web build, reloads the browser on save |
 | `weft targets` | list every build target and what it needs |
 | `weft cross-init app.weft` | write a `Dockerfile.cross` + script for cross builds |
+| `weft licenses [folder]` | collect the license texts to ship with a program (see below) |
 | `weft mcp` | MCP server for AI assistants (see below) |
 
 ## Platforms
@@ -39,7 +41,7 @@ One app, every platform. `weft build --target <name> app.weft` turns a `.weft` f
 | `android` | `.so` per ABI → `.apk`/`.aab` | Android NDK + `cargo-ndk` + Gradle (project files only: the window does not start yet) |
 | `web` | self-contained `.html` | nothing (same as `--web --live`) |
 | `lib` | `cdylib` + `staticlib` + `weft.h` | nothing — **embed Weft in any C/C++/Swift/Kotlin app** |
-| `all` | every target that builds on this machine | — |
+| `all` | `desktop` and `lib`, which build on any machine | nothing |
 
 Embedding (`--target lib`) produces a shared and a static library plus a C header; a host app links it and calls `weft_run()`. Cross targets use [`cross`](https://github.com/cross-rs/cross) (Docker) when installed; `weft cross-init` writes a `Dockerfile.cross` and `weft-cross.sh` that build Linux, Windows and Android in one reproducible image. Apple targets are scaffolded with a `APPLE.md` next step because they need a Mac with Xcode.
 
@@ -98,7 +100,7 @@ The extension lives in `editors/vscode`. Install:
 
 ```sh
 python3 scripts/package-vscode.py
-code --install-extension target/weft-0.2.3.vsix
+code --install-extension target/weft-*.vsix
 ```
 
 What it gives:
@@ -134,8 +136,8 @@ Server tools:
 | `render` | a PNG of the window or of one component, in any theme |
 | `interact` | press a button (by `id` or text), type text, a key, set a property → a screenshot and property values |
 | `kit` | ready Weft Kit components: the list, properties and code |
-| `fmt` | bring code to the style; `lang` rewrites it in English or Russian |
-| `schema` | every element, property, type, signal, theme and the Russian word table |
+| `fmt` | bring code to the style; `lang` rewrites it in English, Russian or Uzbek |
+| `schema` | every element, property, type, signal, theme and the word tables of the languages |
 | `components` | the project's components and their files |
 | `docs` | this documentation in Markdown |
 

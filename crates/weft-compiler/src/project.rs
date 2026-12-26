@@ -157,8 +157,7 @@ impl Loader {
             // Already loaded (or the entry file / a cycle in progress).
             return Ok(self.file_comps.get(&key).cloned().unwrap_or_default());
         }
-        let src = std::fs::read_to_string(path)
-            .map_err(|e| Diagnostic::new(format!("cannot read {}: {e}", path.display()), at))?;
+        let src = read(path).map_err(|e| Diagnostic::new(format!("cannot read {}: {e}", path.display()), at))?;
         self.deps.push(path.to_path_buf());
         let mut doc = self.add(path.display().to_string(), &src)?;
         if let Some(root) = &doc.root {
@@ -386,7 +385,25 @@ fn import_targets(p: &Path) -> Option<Vec<PathBuf>> {
     None
 }
 
+/// The text of a file; an error for what has no end, such as a device.
+fn read(path: &Path) -> std::io::Result<String> {
+    if std::fs::metadata(path)?.is_file() {
+        std::fs::read_to_string(path)
+    } else {
+        Err(std::io::Error::other("not a file"))
+    }
+}
+
 fn folder_files(dir: &Path) -> Vec<PathBuf> {
+    files_in(dir, &mut HashSet::new())
+}
+
+/// `seen`: the folders so far. A link may lead back, and `import "/"` would read the whole disk.
+fn files_in(dir: &Path, seen: &mut HashSet<PathBuf>) -> Vec<PathBuf> {
+    const MOST: usize = 1000;
+    if seen.len() >= MOST || !seen.insert(dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf())) {
+        return Vec::new();
+    }
     if let Some(name) = dir.file_name() {
         let own = dir.join(name).with_extension("weft");
         if own.is_file() {
@@ -402,7 +419,7 @@ fn folder_files(dir: &Path) -> Vec<PathBuf> {
         if e.is_file() && is_ui_file(fname) {
             out.push(e);
         } else if e.is_dir() {
-            out.extend(folder_files(&e));
+            out.extend(files_in(&e, seen));
         }
     }
     out
@@ -515,8 +532,7 @@ impl Files<'_> {
                 return Err(Diagnostic::new("`file(...)` needs a file on disk (use `weft run file.weft`)", e.span));
             };
             let path = dir.join(&rel);
-            let text = std::fs::read_to_string(&path)
-                .map_err(|err| Diagnostic::new(format!("cannot read `{rel}`: {err}"), e.span))?;
+            let text = read(&path).map_err(|err| Diagnostic::new(format!("cannot read `{rel}`: {err}"), e.span))?;
             if !self.deps.contains(&path) {
                 self.deps.push(path);
             }
@@ -632,7 +648,7 @@ pub fn check(path: &Path, text: Option<&str>, component: Option<&str>) -> Result
     let name = path.display().to_string();
     let src = match text {
         Some(t) => t.to_string(),
-        None => std::fs::read_to_string(path).map_err(|e| plain_error(&name, format!("cannot read {name}: {e}")))?,
+        None => read(path).map_err(|e| plain_error(&name, format!("cannot read {name}: {e}")))?,
     };
     let dir =
         path.parent().map(|d| if d.as_os_str().is_empty() { Path::new(".") } else { d }).unwrap_or(Path::new("."));

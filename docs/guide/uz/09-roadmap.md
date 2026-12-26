@@ -117,7 +117,7 @@ worker resize(image: Image, width: int): Image {     // alohida oqimda
 
 thumb = await resize(photo, 200)
 
-parallel for file in files {                          // barcha yadrolarda (rayon kabi)
+parallel for file in files {                          // barça yadrolarda (rayon kabi)
   process(file)
 }
 ```
@@ -153,7 +153,7 @@ model User {
   age: int            @range(18, 120)
 }
 
-UserForm { }          // tekshiruvli tayyor forma
+UserForm { }          // tekşiruvli tayyor forma
 UserTable { }         // tayyor jadval
 ```
 
@@ -194,7 +194,7 @@ fn query(input: Tokens) -> Result<Weft, Error> { ... }
 Rectangle {
   y: open ? 0 : 40
   opacity: open ? 1 : 0
-  animate y, opacity: 300ms easeOut      // har o'zgarishda silliq o'tish
+  animate y, opacity: 300ms easeOut      // har özgarişda silliq ötiş
   animate scale: spring
 }
 
@@ -308,7 +308,7 @@ import { Greeter } from "proto/greeter.proto"
 server Api {
   port: 8080
 
-  static "/assets": "public/"          // css, js, rasmlar; embed "public/" — binar fayl ichiga
+  static "/assets": "public/"          // css, js, rasmlar; embed "public/" — binar fayl içiga
 
   get "/users/{id}" (id: int) {
     respond(UserPage { user: db.User.find(id) })
@@ -334,7 +334,7 @@ server Api {
 ### Oyna va server uçun bitta kod: `server fn`
 
 ```
-// user.model.weft — umumiy: oynada ham, serverda ham ishlaydi
+// user.model.weft — umumiy: oynada ham, serverda ham işlaydi
 model User {
   id: int
   name: string

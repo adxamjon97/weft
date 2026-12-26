@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icon-128.png" width="96" alt="Weft"></p>
+<p align="center"><img src="crates/weft-cli/src/brand/mark.svg" width="96" alt="Weft"></p>
 
 <h1 align="center">Weft</h1>
 
@@ -10,7 +10,7 @@
 <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0%20OR%20Zlib-blue" alt="License"></a>
 </p>
 
-<p align="center"><b>English</b> · <a href="README.ru.md">Русский</a> · <a href="README.uz.md">Oʻzbekcha</a></p>
+<p align="center"><b>English</b> · <a href="README.ru.md">Русский</a> · <a href="README.uz.md">Özbekça</a></p>
 
 ```weft
 Window {
@@ -23,20 +23,30 @@ Window {
   signal reset()
 
   Column {
+    align: center
     spacing: 12
 
     Text {
       text: "Value: {count}"
       font.size: 20
+      color: count < 0 ? "#d33" : "#222"
     }
-    Button {
-      text: "+"
-      primary: true
-      onClicked: count += 1
-    }
-    Button {
-      text: "0"
-      onClicked: reset()
+    Row {
+      spacing: 8
+
+      Button {
+        text: "-"
+        onClicked: count -= 1
+      }
+      Button {
+        text: "+"
+        primary: true
+        onClicked: count += 1
+      }
+      Button {
+        text: "0"
+        onClicked: reset()
+      }
     }
   }
 }
@@ -60,11 +70,11 @@ fn main() {
 ## Features
 
 - **Small and native.** `.weft` files become plain Rust at build time. No Qt, no browser, no interpreter in the program: a window
-  with a button is 4.6 MB.
+  with a button is 6.5 MB.
 - **Hot reload.** `weft run` shows every save at once and keeps the state of the window.
 - **Errors at build time,** with the line, the column and a hint.
 - **Optional GPU:** WGSL shaders and your own 3D inside the interface.
-- **Web pages** from the same files: `weft build --web --live`.
+- **Web pages** from the same files: `weft build --web --live`. Or the whole program with its Rust in the browser: `weft build --browser`.
 - **Tools:** formatter, tests, pictures without a window, a VS Code extension, an MCP server for AI assistants.
 - Keywords in English, Russian or Uzbek: one language, the same meaning.
 

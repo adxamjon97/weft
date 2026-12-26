@@ -1,7 +1,8 @@
 //! `tooltip`: a short explanation beside the pointer, once it has rested on an element.
 
+use crate::clock::Instant;
 use std::rc::{Rc, Weak};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::layout::{laid_children, scrolls};
 use crate::node::{Node, NodeRc, Rect, now};

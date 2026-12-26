@@ -431,3 +431,61 @@ fn errors() {
         err("component C: Rectangle { Text { text: secret } }\nWindow { property string secret; C {} }")
     );
 }
+
+#[test]
+fn hints() {
+    for (src, hint) in [
+        ("Text { size: 20 }", "(did you mean `font.size`?)"),
+        ("Text { text: Hello }", "; text is written in quotes: \"Hello\""),
+        ("Window { width: \"300\" }", "; write it without quotes"),
+        ("Window { property integer n }", "; the built-in types are `int`, `real`"),
+    ] {
+        let e = err(src);
+        assert!(e.contains(hint), "{e}");
+    }
+}
+
+/// A few lines can ask for more than any computer has: an error with its place, and soon.
+#[test]
+fn programs_without_end_are_refused() {
+    let chain = |name: &str, n: usize, one: &dyn Fn(usize) -> String| -> String {
+        (1..n).map(|i| format!("component {name}{i}: Row {{ {} }}\n", one(i - 1))).collect()
+    };
+    // Each component twice in the next one.
+    let many = format!(
+        "component A0: Row {{}}\n{}Window {{ A39 {{}} }}",
+        chain("A", 40, &|i| format!("A{i} {{}}; A{i} {{}}"))
+    );
+    let e = err(&many);
+    assert!(e.contains("more than 100000 elements") && e.contains("t.weft:"), "{e}");
+    let deep = format!("component A0: Row {{}}\n{}Window {{ A299 {{}} }}", chain("A", 300, &|i| format!("A{i} {{}}")));
+    assert!(err(&deep).contains("more than 80 levels deep"), "{}", err(&deep));
+
+    let models: String = (1..40).map(|i| format!("model M{i} {{ M{0} a  M{0} b }}\n", i - 1)).collect();
+    let e = err(&format!("model M0 {{ int a }}\n{models}Window {{ property M39 m }}"));
+    assert!(e.contains("more than 1000 fields"), "{e}");
+
+    let switch = (0..30).fold("1".to_string(), |v, _| format!("switch({v}) {{ 1: 1, 2: 2, else: 3 }}"));
+    let e = err(&format!("Window {{ property int n: {switch} }}"));
+    assert!(e.contains("too large"), "{e}");
+    let keys: String = (0..300).map(|i| format!("{i}: {i}, ")).collect();
+    let e = err(&format!("Window {{ property int n: 5; property int m: switch(n) {{ {keys} else: 0 }} }}"));
+    assert!(e.contains("more than 200 keys"), "{e}");
+
+    let e = err(
+        "Window { property int a: 1; property int b: 2\n Slider { id: s; value <=> t.value }\n Slider { id: t; value <=> s.value } }",
+    );
+    assert!(e.contains("back to the same property"), "{e}");
+    let e = err("component A: Row { A {} }\nWindow { A {} }");
+    assert!(e.contains("t.weft:1:"), "{e}");
+    let e = err(&format!("Window {{ {}: 1 }}", "title".repeat(20_000)));
+    assert!(e.contains("no property"), "{}", &e[..200]);
+}
+
+#[test]
+fn a_call_on_a_value_is_an_error() {
+    for v in ["true", "1", "(1 + 2)", "[1]", "\"a\"", "len(\"a\")"] {
+        let e = err(&format!("Button {{ onClicked: {v}.search() }}"));
+        assert!(e.contains("t.weft:1:"), "{e}");
+    }
+}

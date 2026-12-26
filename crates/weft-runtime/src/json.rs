@@ -72,7 +72,7 @@ fn write_str(s: &str, out: &mut String) {
 
 /// Parse a JSON string into a value. On any error, returns `Void`.
 pub fn from_json(s: &str) -> Value {
-    let mut p = Parser { b: s.as_bytes(), i: 0 };
+    let mut p = Parser { b: s.as_bytes(), i: 0, depth: 0 };
     p.ws();
     match p.value() {
         Some(v) => {
@@ -83,9 +83,14 @@ pub fn from_json(s: &str) -> Value {
     }
 }
 
+/// Deeper text would overflow the stack; no real data is.
+const MAX_DEPTH: usize = 128;
+
 struct Parser<'a> {
     b: &'a [u8],
     i: usize,
+    /// How many lists and objects are open here.
+    depth: usize,
 }
 
 impl Parser<'_> {
@@ -102,8 +107,8 @@ impl Parser<'_> {
     fn value(&mut self) -> Option<Value> {
         self.ws();
         match self.peek()? {
-            b'{' => self.object(),
-            b'[' => self.array(),
+            b'{' => self.nested(Self::object),
+            b'[' => self.nested(Self::array),
             b'"' => self.string().map(Value::str),
             b't' => self.lit(b"true", Value::Bool(true)),
             b'f' => self.lit(b"false", Value::Bool(false)),
@@ -111,6 +116,13 @@ impl Parser<'_> {
             b'-' | b'0'..=b'9' => self.number(),
             _ => None,
         }
+    }
+
+    fn nested(&mut self, parse: fn(&mut Self) -> Option<Value>) -> Option<Value> {
+        self.depth += 1;
+        let v = if self.depth > MAX_DEPTH { None } else { parse(self) };
+        self.depth -= 1;
+        v
     }
 
     fn lit(&mut self, word: &[u8], v: Value) -> Option<Value> {
@@ -293,6 +305,13 @@ mod tests {
     fn escapes_and_unicode() {
         let v = from_json(r#""a\n\"b\" A""#);
         assert_eq!(v.as_str(), "a\n\"b\" A");
+    }
+
+    #[test]
+    fn deep_input_is_void() {
+        let deep = |n: usize| format!("{}{}", "[".repeat(n), "]".repeat(n));
+        assert!(matches!(from_json(&deep(100)), Value::List(_)));
+        assert_eq!(from_json(&deep(100_000)), Value::Void);
     }
 
     #[test]

@@ -9,7 +9,7 @@ A file has one root element (usually `Window`) and, if you like, your own compon
 Built-in elements:
 
 - layout: `Window`, `Rectangle`, `Row`, `Column`, `Grid`, `Spacer`, `Divider`, `ScrollView`, `ListView`, `TabView` + `Tab`, `Dialog`, `Navigator` + `Screen`;
-- text and input: `Text`, `TextInput`, `TextArea` (select text with mouse or keyboard — Shift+arrows/Home/End, Ctrl/Cmd+A, copy/cut/paste with Ctrl/Cmd+C/X/V; typing or Backspace replaces the selection);
+- text and input: `Text`, `TextInput`, `TextArea` (select text with mouse or keyboard — Shift+arrows/Home/End, with Ctrl by words, Shift+click, Ctrl/Cmd+A, copy/cut/paste with Ctrl/Cmd+C/X/V; typing or Backspace replaces the selection);
 - program text: `CodeEditor` (line numbers, breakpoints, wavy marks, undo; colours come from `weft::code::set_highlighter` in Rust; keys with Ctrl and function keys that nothing took go to `Window.onShortcut(key)`);
 - choice: `Button`, `Checkbox`, `RadioButton`, `Switch`, `ComboBox`, `Slider`, `ProgressBar`;
 - graphics: `Image` (PNG, JPEG, WebP, SVG), `Svg`, `Icon`, `Canvas`, and with a GPU `Shader` and `Viewport3D`. Every property with its type and default is on the [Elements](elements.html) page.
@@ -158,13 +158,13 @@ Window {
 - `mode`: `"open"` (default), `"save"` or `"folder"`. `fileName` suggests a name for saving, `directory` says where to start, `extensions` are written without the dot.
 - When a choice is made, `path` and `paths` change and `onAccepted(path)` is called; if not, `onCancelled`. Either way `open` becomes false again. The program goes on working meanwhile.
 - Weft gives paths; reading and writing the files is up to your Rust code.
-- On Linux the dialog comes from the desktop portal (`xdg-desktop-portal`) or, without it, from `zenity`. With neither, `onCancelled` is called. On phones and in the web the element does nothing.
+- On Linux the dialog comes from the desktop portal (`xdg-desktop-portal`) or, without it, from `zenity`. With neither, `onCancelled` is called. On phones and in the live web the element does nothing; for a program in the browser see [Targets](06-web.md#a-program-in-the-browser).
 - In Rust tests `weft::dialogs::answer_with(|request| vec!["/a.png".into()])` answers instead of the system, after `weft::dialogs::pump(app.root())`.
 - The code for it, about 95 KB, is only in programs that use the element.
 
 ## Clipboard
 
-Text fields and `CodeEditor` copy, cut and paste through the system clipboard, so text goes to other programs and back. In a one-line field, line breaks in pasted text become spaces. Ctrl+Z takes a change back, Ctrl+Shift+Z or Ctrl+Y makes it again (Cmd on macOS); a typed word is one step. When the program puts another text into the field, its history starts anew. `copyText(text)` copies from any handler; in Rust there are `weft::clipboard::set` and `weft::clipboard::get`.
+Text fields and `CodeEditor` copy, cut and paste through the system clipboard, so text goes to other programs and back. In a one-line field, line breaks in pasted text become spaces. Ctrl+Z takes a change back, Ctrl+Shift+Z or Ctrl+Y makes it again (Cmd on macOS); a typed word is one step. A double click selects a word, and a drag after it goes on by words; a triple click takes all of a `TextInput` or a paragraph of a `TextArea`. A selection dragged past the edge of a field scrolls its text, faster further away; a `TextArea` also scrolls with the wheel. Home and End go to the ends of the line, with Ctrl/Cmd to the ends of the text. When the program puts another text into the field, its history starts anew. `copyText(text)` copies from any handler; in Rust there are `weft::clipboard::set` and `weft::clipboard::get`.
 
 ```weft
 Button { text: "Copy path"; onClicked: copyText(chosen) }
@@ -229,11 +229,14 @@ Rectangle {
 
 ```weft
 Rectangle {
+  property bool on: false
+
   width: 120; height: 70; radius: 10
   color: on ? "#2563eb" : "#e5e7eb"
   opacity: on ? 1.0 : 0.4
   animate color: 300
   animate opacity: 300 easeOut
+  onClicked: on = !on
 }
 ```
 
@@ -255,6 +258,7 @@ for item in items: Card {
 - On exit, the native renderer keeps the element in the tree (still laid out and painted) until the fade finishes, then drops it. Bringing it back before the fade ends cancels the exit.
 - `weft render --time <ms>` freezes the clock at that millisecond to capture a mid-`enter` frame; a plain `render` shows the resting (fully entered) state.
 - `animations: false` on the `Window` turns all of this off: `animate`, `enter` and `exit` show the result at once. It can be bound to a setting of the program. A web page does the same by itself when the reader's system asks for less motion.
+- On the web (`--web`), `enter` is a CSS animation on page load (fade, slide or scale). The live web (`--live`) plays both `enter` and `exit`; for people who asked their system for less motion it plays neither.
 
 ### Tooltips
 
@@ -268,7 +272,20 @@ Button {
 ```
 
 The innermost element with a `tooltip` wins, `\n` starts a new line, and an empty string means no tooltip. On the web it is the browser's own `title`.
-- On the web (`--web`), `enter` is a CSS animation on page load (fade, slide or scale). The live web (`--live`) plays both `enter` and `exit`; for people who asked their system for less motion it plays neither.
+
+### Screen readers
+
+A screen reader calls an element by its text; where it has none, by its `tooltip`, a field also by its `placeholder`. `accessibleName` comes before all of these: give it to buttons with only an icon, to sliders, pictures and charts, and where the text says too little by itself.
+
+```weft
+Slider {
+  accessibleName: "Volume"
+}
+```
+
+The elements that a person uses or looks at have it: buttons, fields, switches, `Image`, `Icon`, `Canvas`, `Rectangle`, `ListView` and others, but not `Text`, `Row` and `Column`. It is seen nowhere on the screen, so translate it like any other text. An empty string means no name of its own.
+
+Pages know these names by themselves. A program in a window tells them to the system (UI Automation, NSAccessibility, AT-SPI) when it is built with the `accessibility` feature: `weft-ui = { version = "0.2", features = ["accessibility"] }`. It is off by default, because it makes a program larger: by about 1.5 MB on Linux and 230 KB on Windows. It works only after a screen reader has asked. Rows of a list that are out of sight are not told until the list is scrolled.
 
 ## Pictures and icons
 
@@ -349,6 +366,7 @@ So that code reads naturally, a few keywords have synonyms, kept as you write th
 Window {
   property int count: 0          // int, real, bool, string, color, list<T>
   property string name: "Ann"
+  property real volume: 0.5
 
   Text {
     width: parent.width / 2      // binding: recomputed by itself
@@ -356,7 +374,7 @@ Window {
     color: #2563eb               // #rgb, #rrggbb, #rrggbbaa, Color.red, or "white"
   }
   Slider {
-    value <=> count              // two-way link
+    value <=> volume             // two-way link
   }
 }
 ```
@@ -370,6 +388,13 @@ and themes.
 `Text` takes `font.size`, `font.bold`, `font.italic`, `font.mono` (letters and digits of one width, JetBrains Mono; it has no bold), `font.letterSpacing` (extra space between
 letters, px) and `font.lineHeight` (line height, px; 0 keeps the size-derived default), plus
 `wrap: true`, `maxLines` (clamp to N lines with an ellipsis) and `textAlign`.
+
+With `selectable: true` the reader selects the text with the mouse and copies it: a drag, a double
+click for a word (a drag then goes on by words), a triple click for all of it, Ctrl/Cmd+A and
+Ctrl/Cmd+C. Shift+click and Shift+arrows/Home/End change a selection that is there. Dragged past the
+edge of a `ScrollView` or `ListView`, it scrolls the view, faster further away. Escape or a click
+elsewhere ends the selection. A selection stays inside one `Text`, Tab does not stop at it, and a
+card with `onClicked` around it is still clicked.
 
 `Rectangle` rounds corners with `radius`; round each corner on its own with `radius.topLeft`,
 `radius.topRight`, `radius.bottomLeft` and `radius.bottomRight` (a corner left unset inherits
@@ -386,6 +411,7 @@ Window {
   id: root
 
   property string name
+  property int count: 0
   signal saved(string who, int times)
 
   onCountChanged: root.saved(name, count)   // react to a property change
@@ -502,7 +528,7 @@ label: switch(justify) {
   start:  "left"
   center: "middle"
   end:    "right"
-  // between, around → the compiler asks you to add them, or an else:
+  between, around: "spread"   // without this line the build stops and names what is missing
 }
 ```
 
@@ -641,17 +667,24 @@ In a Rust project `Http` and `WebSocket` need the `net` feature: `cargo add weft
 `WebSocket` keeps a live two-way connection. Give it a `url` (`ws://` or `wss://`) to connect; assign a new value to `send` to send a text message; read `connected` and `message`.
 
 ```weft
-WebSocket {
-  id: sock
-  url: "wss://echo.websocket.org"
-  onOpened:        log = "connected"
-  onMessage(text): log = "{log}\n← {text}"
-  onClosed:        log = "{log}\ndisconnected"
-  onError(e):      log = "{log}\nerror: {e}"
-}
+Window {
+  property string log
+  property string draft
 
-Button { text: "Send"; onClicked: sock.send = draft }
-Text   { text: sock.connected ? "online" : "offline" }
+  WebSocket {
+    id: sock
+    url: "wss://echo.websocket.org"
+    onOpened:        log = "connected"
+    onMessage(text): log = "{log}\n← {text}"
+    onClosed:        log = "{log}\ndisconnected"
+    onError(e):      log = "{log}\nerror: {e}"
+  }
+
+  TextInput { text <=> draft; placeholder: "Message" }
+  Button { text: "Send"; onClicked: sock.send = draft }
+  Text { text: sock.connected ? "online" : "offline" }
+  Text { text: log }
+}
 ```
 
 Inputs: `url`, `send` (assign to send; each changed value is sent). Outputs: `connected` (bool), `message` (the last received text). Signals: `onOpened()`, `onMessage(text)`, `onClosed()`, `onError(error)`. Native builds run the socket (tungstenite) on a background thread; web builds use the browser's `WebSocket`. See `examples/websocket_demo.weft`. To send the same text twice in a row, vary it (the send fires when `send` changes).
@@ -672,7 +705,7 @@ Window {
   }
 
   Text { text: "{seconds}s" }
-  Button { text: running ? "Pause" : "Resume"  onClicked: running = !running }
+  Button { text: running ? "Pause" : "Resume"; onClicked: running = !running }
 }
 ```
 
@@ -688,7 +721,7 @@ Window {
   @persist property string name: "friend"
 
   Text { text: "opened {count} times" }
-  Button { text: "+1"  onClicked: count = count + 1 }
+  Button { text: "+1"; onClicked: count += 1 }
 }
 ```
 
@@ -723,7 +756,7 @@ Names inside a component are not visible outside. Large components move to their
 
 A component can accept children. By default the children an instance writes are appended after the component's own content. To place them somewhere specific, put a `Slot {}` there, at any depth:
 
-```
+```weft
 component Card: Column {
   Rectangle { height: 40; /* header */ }
   Slot {}                               // the instance's children go here
@@ -741,7 +774,7 @@ A `Slot` cannot be inside `if` or `for`. Without one, children are appended at t
 
 `platform` keeps only the branch that matches the build target; the others are dropped entirely at compile time (like `#[cfg]` in Rust), so code for other platforms never reaches the binary:
 
-```
+```weft
 platform windows {
   Button { text: "Open in Explorer" }
 } else platform android or ios {
@@ -759,7 +792,7 @@ Names: `windows`, `linux`, `macos`, `android`, `ios`, `web`, `embedded`; groups 
 
 A `store` is a global reactive singleton: declare it once at the top level, then read and write its properties from anywhere as `Name.prop`. It removes the need to pass state down through component properties.
 
-```
+```weft
 store Cart {
   property int items: 0
   property real price: 4.50
@@ -824,7 +857,8 @@ Your components can use theme values: `theme.primary`, `theme.surface`, `theme.b
 ```weft
 Rectangle {
   color: theme.surface
-  border: theme.border
+  border.width: 1
+  border.color: theme.border
   radius: theme.radius
 }
 ```

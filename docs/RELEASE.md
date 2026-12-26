@@ -32,7 +32,7 @@ Do them on Linux or macOS, in a clean checkout: the packages follow symbolic lin
 
 1. Choose the version, for example 1.0.0, and set it in `Cargo.toml` twice: `version` in
    `[workspace.package]`, and `version = "=1.0.0"` for each crate in `[workspace.dependencies]`.
-   The `=` matters: the parts call each other's internals and work only together.
+   The VS Code extension has its own `version`, in `editors/vscode/package.json`. The `=` matters: the parts call each other's internals and work only together.
 2. In `docs/guide/{en,ru,uz}`, remove what is said about the time before the release: search for
    `WEFT_PATH` and `--path crates/weft-cli`. Write the release into `CHANGELOG.md`.
 3. `scripts/test.sh` and `cargo deny check` pass; the CI is green on Linux, macOS and Windows.

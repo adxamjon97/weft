@@ -24,6 +24,8 @@ weft-schema.workspace = true
 weft-runtime.workspace = true
 
 [dev-dependencies]
+weft-codegen.workspace = true
+weft-syntax.workspace = true
 weft-runtime = { workspace = true, features = ["svg"] }
 insta = "1"
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "png-format"] }

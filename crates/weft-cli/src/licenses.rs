@@ -62,7 +62,8 @@ fn notices(linked: &BTreeSet<(&str, &str)>, meta: &Value) -> Result<Notices, Str
     for p in linked {
         let dir = Path::new(text(p, "manifest_path")).parent().unwrap_or(Path::new("."));
         if text(p, "name") == "weft-ui-runtime" {
-            for (font, file) in [("Inter", "Inter-OFL.txt"), ("JetBrains Mono", "JetBrainsMono-OFL.txt")] {
+            let fonts = [("Inter", "Inter-OFL.txt"), ("JetBrains Mono", "JetBrainsMono-OFL.txt")];
+            for (font, file) in fonts {
                 let ofl = read(&dir.join("fonts").join(file)).ok_or(format!("no {file} in weft-ui-runtime"))?;
                 by_text.entry(ofl).or_default().push(format!("{font} (font)"));
             }

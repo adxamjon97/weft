@@ -34,17 +34,17 @@ Window {
     Row {
       spacing: 12
       Button {
-        text: "+ qo'shish"
+        text: "+ qöşiş"
         onClicked: Cart.items += 1
       }
       Button {
-        text: "− olib tashlash"
+        text: "− olib taşlaş"
         onClicked: Cart.items -= 1
       }
     }
 
     Text {
-      text: "Store butun ilova bo'ylab bitta — har joydan Cart.items"
+      text: "Store butun ilova böylab bitta — har joydan Cart.items"
       color: "#8a93a6"
       font.size: 13
     }

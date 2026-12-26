@@ -88,7 +88,22 @@ pub fn pump(root: &NodeRc) -> bool {
     PENDING.with(|p| !p.borrow().is_empty())
 }
 
-#[cfg(feature = "net")]
+#[cfg(all(feature = "net", browser))]
+fn spawn(id: u64, method: String, url: String, body: String, headers: Vec<(String, String)>) {
+    let headers: Vec<String> = headers.iter().map(|(k, v)| format!("{k}: {v}")).collect();
+    let body = (!body.is_empty()).then_some(body.as_str());
+    crate::window::request(&method, &url, &headers.join("\n"), body, move |answer| {
+        let done = match answer {
+            Ok((status, body)) => {
+                Done { id, status: status as i64, ok: (200..300).contains(&status), body, error: None }
+            }
+            Err(e) => Done { id, status: 0, body: String::new(), ok: false, error: Some(e) },
+        };
+        QUEUE.lock().unwrap().push(done);
+    });
+}
+
+#[cfg(all(feature = "net", not(browser)))]
 fn spawn(id: u64, method: String, url: String, body: String, headers: Vec<(String, String)>) {
     std::thread::spawn(move || {
         let done = match run_request(&method, &url, &body, &headers) {
@@ -99,7 +114,7 @@ fn spawn(id: u64, method: String, url: String, body: String, headers: Vec<(Strin
     });
 }
 
-#[cfg(feature = "net")]
+#[cfg(all(feature = "net", not(browser)))]
 fn run_request(method: &str, url: &str, body: &str, headers: &[(String, String)]) -> Result<(i64, String), String> {
     let mut req = ureq::request(method, url);
     for (k, v) in headers {

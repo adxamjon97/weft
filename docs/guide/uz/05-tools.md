@@ -8,21 +8,23 @@
 | `weft run app.weft --component Card` | faqat `Card` komponenti (`preview Card` ma'lumotlari bilan) |
 | `weft check app.weft` | işga tuşirmasdan tekşiriş |
 | `weft fmt <fayl yoki papka>` | yagona uslubga keltiriş (2 böşliq, qatorda bitta xossa); 120 belgidan uzun qatorlar haqida ogohlantiradi (maslahat, xato emas); `--check` — faqat tekşiriş; `--lang en\|ru\|uz` — kodni şu tilga ögiriş |
-| `weft render app.weft -o app.png --scale 2` | oynasiz PNG'ga çiziş |
+| `weft render app.weft -o app.png --scale 2` | oynasiz PNG'ga çiziş; `--size 800x600`, `--time <ms>` — `enter` ötişining bir lahzasi |
 | `weft build --native app.weft` | kiçik, stripdagi native binarga kompilyatsiya (qarang [Maqsadlar](06-web.md)) |
 | `weft build --native --debug app.weft` | tezkor preview binar: oddiy debug profil (LTO'siz), qayta build ança tez; nightly toolchain'da bölsa Cranelift backend'dan foydalanadi |
 | `weft build --web app.weft -o app.html` | ekranni mustaqil statik HTML sahifaga eksport qiladi |
 | `weft build --web --live app.weft` | interaktiv sahifa: handlerlar, bindinglar, `if`/`for` brauzerda işlaydi |
+| `weft build --browser <folder>` | butun dastur Rust kodi bilan sahifa körinişida, WebAssembly (qarang [Maqsadlar](06-web.md)) |
 | `weft gen app.weft App` | yaratilgan Rust kodini körsatiş |
 | `weft docs [papka]` | şu saytni yiğiş |
 | `weft schema` | elementlar tavsifi JSON'da (muharrirlar uçun) |
 | `weft test [papka] [--update] [nom]` | `*.test.weft` fayllaridagi UI-testlar, oynasiz |
 | `weft new <name>` | boşlanğiç ilova yaratadi (Cargo loyiha + `ui/app.weft`) |
-| `weft add [nom ...] [--force] [--lang ru]` | tayyor Weft Kit komponentini `components/`ga köçiriş (nomsiz — röyxat) |
+| `weft add [nom ...] [--force] [--lang en\|ru\|uz]` | tayyor Weft Kit komponentini `components/`ga köçiriş (nomsiz — röyxat) |
 | `weft build --target <name> app.weft` | platforma uçun yiğiş (pastdagi «Platformalar»ga qarang) |
 | `weft serve app.weft [--port N]` | işlab çiqiş serveri: jonli veb-sahifani beradi, saqlanganda brauzerni yangilaydi |
 | `weft targets` | barça yiğiş maqsadlari va ularga nima kerakligi |
 | `weft cross-init app.weft` | boşqa tizimlar uçun yiğişga `Dockerfile.cross` va skript yozadi |
+| `weft licenses [papka]` | dastur bilan birga beriladigan litsenziya matnlarini yiğiş (pastga qarang) |
 | `weft mcp` | AI-yordamçilar uçun MCP-server (pastga qarang) |
 
 ## Platformalar
@@ -39,7 +41,7 @@ Bitta ilova — hamma platforma. `weft build --target <name> app.weft` `.weft`-f
 | `android` | har ABI uçun `.so` → `.apk`/`.aab` | Android NDK + `cargo-ndk` + Gradle (faqat loyiha fayllari: oyna hali işga tuşmaydi) |
 | `web` | mustaqil `.html` | heç narsa (`--web --live` bilan bir xil) |
 | `lib` | `cdylib` + `staticlib` + `weft.h` | heç narsa: **Weft istalgan C/C++/Swift/Kotlin ilovasi içida** |
-| `all` | şu kompyuterda yiğiladigan hamma narsa | — |
+| `all` | `desktop` va `lib`: ular istalgan kompyuterda yiğiladi | heç narsa |
 
 `--target lib` dinamik va statik kutubxona hamda C sarlavha faylini beradi; ilova ularni ulab, `weft_run()`ni çaqiradi. Boşqa tizimlar uçun, örnatilgan bölsa, [`cross`](https://github.com/cross-rs/cross) (Docker) işlatiladi; `weft cross-init` Linux, Windows va Androidni bitta obrazda yiğadigan `Dockerfile.cross` va `weft-cross.sh`ni yozadi. Apple uçun keyingi qadam yozilgan `APPLE.md` bilan tayyorlama yaratiladi: Xcode'li Mac kerak.
 
@@ -98,7 +100,7 @@ Kengaytma `editors/vscode` papkasida. Örnatiş:
 
 ```sh
 python3 scripts/package-vscode.py
-code --install-extension target/weft-0.2.3.vsix
+code --install-extension target/weft-*.vsix
 ```
 
 Nima beradi:
@@ -134,8 +136,8 @@ Server vositalari:
 | `render` | oyna yoki bitta komponentning PNG'si, istalgan mavzuda |
 | `interact` | tugmani bosiş (`id` yoki matn böyiça), matn yoziş, tugma, xossa beriş → skrinşot va xossa qiymatlari |
 | `kit` | tayyor Weft Kit komponentlari: röyxat, xossalar va kod |
-| `fmt` | kodni uslubga keltiriş; `lang` — inglizça yoki rusçaga ögiriş |
-| `schema` | barça elementlar, xossalar, turlar, signallar, mavzular va rusça sözlar jadvali |
+| `fmt` | kodni uslubga keltiriş; `lang` — inglizça, rusça yoki özbekçaga ögiriş |
+| `schema` | barça elementlar, xossalar, turlar, signallar, mavzular va tillarning sözlar jadvallari |
 | `components` | loyiha komponentlari va ularning fayllari |
 | `docs` | şu hujjatlar Markdown'da |
 

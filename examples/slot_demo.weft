@@ -41,7 +41,7 @@ Window {
     padding: 18
 
     Card {
-      title: "Birinchi"
+      title: "Birinçi"
       Rectangle {
         height: 70
         color: "#ffffff"

@@ -125,6 +125,9 @@ pub(crate) fn compile_scoped(doc: &ast::Document, resolve: Resolve) -> R<Program
         node_block: Vec::new(),
         resolve,
         binding_of: None,
+        depth: 0,
+        exprs: 0,
+        links: Vec::new(),
     };
     for comp in &doc.components {
         if schema::element(&comp.name.name).is_some() {
@@ -154,23 +157,33 @@ pub(crate) fn compile_scoped(doc: &ast::Document, resolve: Resolve) -> R<Program
     // Register `model Name { type field ... }` declarations, in source order so a model may use
     // an earlier model or enum as a field type. At runtime a model is a string-keyed map; the
     // field names and types are interned to `'static` to fit `T::Model`.
+    let mut model_sizes: HashMap<&str, usize> = HashMap::new();
     for md in &doc.models {
         if c.enums.contains_key(&md.name.name) || c.models.contains_key(&md.name.name) {
             return err(format!("`{}` is declared twice", md.name.name), md.name.span);
         }
         let mut seen = std::collections::HashSet::new();
+        let mut size = 0;
         let mut fields: Vec<(&'static str, T)> = Vec::new();
         for (fty, fname) in &md.fields {
             if !seen.insert(fname.name.as_str()) {
                 return err(format!("field `{}` is listed twice in model `{}`", fname.name, md.name.name), fname.span);
             }
             let t = c.ty(fty)?;
+            size += model_sizes.get(model_in(&t)).unwrap_or(&1);
+            if size > MAX_FIELDS {
+                return err(
+                    format!("model `{}` has more than {MAX_FIELDS} fields, with those of its models", md.name.name),
+                    fname.span,
+                );
+            }
             let name: &'static str = Box::leak(fname.name.clone().into_boxed_str());
             fields.push((name, t));
         }
         let fields: &'static [(&'static str, T)] = Box::leak(fields.into_boxed_slice());
         let name: &'static str = Box::leak(md.name.name.clone().into_boxed_str());
         c.models.insert(md.name.name.clone(), T::Model(name, fields));
+        model_sizes.insert(name, size);
     }
     // Register `store Name { property ... }` singletons. Each becomes a hidden `Store` node that
     // holds the store's properties; `Name.prop` resolves to that node's property from any scope,
@@ -210,6 +223,8 @@ pub(crate) fn compile_scoped(doc: &ast::Document, resolve: Resolve) -> R<Program
         c.lower_node(sid, &mut locals)?;
     }
     c.lower_node(root_id, &mut locals)?;
+    c.no_ring()?;
+    c.no_long_chain()?;
     // A component shown by itself has slots that nobody filled.
     let children = std::mem::take(&mut c.nodes[root_id].children);
     c.nodes[root_id].children = c.fill_slot(children, &mut None);
@@ -221,6 +236,33 @@ pub(crate) fn compile_scoped(doc: &ast::Document, resolve: Resolve) -> R<Program
         c.nodes[kid].parent = Some(home);
     }
     Ok(Program { nodes: c.nodes, root: root_id, themes: Vec::new(), stores: store_ids })
+}
+
+/// The properties that `e` reads.
+fn props_in<'e>(e: &'e Expr, out: &mut Vec<(NodeId, &'e str)>) {
+    match e {
+        Expr::Const(_) | Expr::Local(_) => {}
+        Expr::Prop(id, name) => out.push((*id, name)),
+        Expr::Map(all) => all.iter().for_each(|(_, e)| props_in(e, out)),
+        Expr::List(all) | Expr::Concat(all) | Expr::Call(_, all) | Expr::Emit(_, _, all) => {
+            all.iter().for_each(|e| props_in(e, out));
+        }
+        Expr::ToReal(e) | Expr::ParseColor(e) | Expr::Unary(_, e) | Expr::Len(e) => props_in(e, out),
+        Expr::Binary(_, _, a, b) | Expr::Index(a, b) => {
+            props_in(a, out);
+            props_in(b, out);
+        }
+        Expr::Ternary(a, b, c) => [a, b, c].into_iter().for_each(|e| props_in(e, out)),
+    }
+}
+
+/// The name of the model that `t` is made of, or nothing.
+fn model_in(t: &T) -> &'static str {
+    match t {
+        T::List(of) | T::Map(of) => model_in(of),
+        T::Model(name, _) => name,
+        _ => "",
+    }
 }
 
 /// The elements directly among `children`, those in `if` and `for` too.
@@ -275,18 +317,47 @@ struct Compiler<'a> {
     /// The property whose binding is being compiled: in `text: text` the right side means
     /// the enclosing component's `text`, not the element's own (which would be a cycle).
     binding_of: Option<(NodeId, String)>,
+    /// Elements that are open here, with those of the components.
+    depth: usize,
+    /// How many expressions were compiled.
+    exprs: usize,
+    /// The places of `a <=> b`: the property on the left and the one on the right.
+    links: Vec<(Place, Place, Span)>,
 }
+
+type Place = (NodeId, String);
+
+/// Components in components multiply: a few lines can ask for more than any computer has.
+const MAX_ELEMENTS: usize = 100_000;
+const MAX_EXPRS: usize = 2_000_000;
+/// Deeper trees would overflow the stack (1 MB in Windows) here, when built, in layout or in painting.
+/// An element and a block of `if` or `for` count as one level, a component around its element as half.
+const MAX_NESTED: usize = 80;
+/// Every key is one step deeper.
+const MAX_KEYS: usize = 200;
+/// Properties that are read one through another: each is a call in a call at run time.
+const MAX_CHAIN: usize = 250;
+/// With the fields of the models that a model is made of.
+const MAX_FIELDS: usize = 1000;
 
 fn key(el: &ast::Element) -> usize {
     el as *const _ as usize
 }
 
 fn suggest<'x>(name: &str, options: impl Iterator<Item = &'x str>) -> String {
+    // Comparing names takes the product of their lengths, and nobody mistypes a letter in this one.
+    if name.len() > 100 {
+        return String::new();
+    }
+    let options = options.filter(|o| o.len() <= 100);
     // a Russian name is compared with the Russian names of the options
     let ru = !name.is_ascii();
     let best = options
         .map(|o| if ru { weft_syntax::lang::word_in(o, weft_syntax::lang::Lang::Ru) } else { o.to_string() })
-        .map(|o| (edit_distance(name, &o), o))
+        // `size` is close to `font.size`
+        .map(|o| {
+            (if o.rsplit_once('.').is_some_and(|(_, last)| last == name) { 2 } else { edit_distance(name, &o) }, o)
+        })
         .filter(|(d, _)| *d <= 2)
         .min();
     match best {
@@ -321,6 +392,69 @@ impl<'a> Compiler<'a> {
         self.scopes.len() - 1
     }
 
+    /// Properties linked in a ring would set each other without end.
+    fn no_ring(&self) -> R<()> {
+        // Of several links of one property the last one works.
+        let to: HashMap<&Place, &Place> = self.links.iter().map(|(from, to, _)| (from, to)).collect();
+        let mut seen = std::collections::HashSet::new();
+        for (from, _, span) in &self.links {
+            let mut path = std::collections::HashSet::new();
+            let mut at = Some(from);
+            while let Some(place) = at.filter(|p| !seen.contains(p)) {
+                if !path.insert(place) {
+                    return err("`<=>` links lead back to the same property", *span);
+                }
+                at = to.get(place).copied();
+            }
+            seen.extend(path);
+        }
+        Ok(())
+    }
+
+    fn no_long_chain(&self) -> R<()> {
+        type At<'n> = (NodeId, &'n str);
+        let mut reads: HashMap<At, Vec<At>> = HashMap::new();
+        for (id, n) in self.nodes.iter().enumerate() {
+            for (name, e) in &n.bindings {
+                let mut all = Vec::new();
+                props_in(e, &mut all);
+                if !all.is_empty() {
+                    reads.insert((id, name), all);
+                }
+            }
+            reads.extend(n.two_way.iter().map(|(name, to, prop)| ((id, name.as_str()), vec![(*to, prop.as_str())])));
+        }
+        if reads.len() <= MAX_CHAIN {
+            return Ok(());
+        }
+        // The length of the longest chain from each property; 0 while the search is in it.
+        let mut long: HashMap<At, usize> = HashMap::new();
+        for &from in reads.keys() {
+            let mut path = vec![(from, 0)];
+            while let Some((at, next)) = path.last_mut() {
+                let all = reads.get(at).map_or(&[][..], |all| all);
+                if *next == 0 && long.contains_key(at) {
+                    path.pop();
+                } else if let Some(to) = all.get(*next) {
+                    long.entry(*at).or_insert(0);
+                    *next += 1;
+                    path.push((*to, 0));
+                } else {
+                    let n = 1 + all.iter().filter_map(|p| long.get(p)).max().unwrap_or(&0);
+                    if n > MAX_CHAIN {
+                        return err(
+                            format!("`{}` reads more than {MAX_CHAIN} properties one through another", at.1),
+                            self.nodes[at.0].span,
+                        );
+                    }
+                    long.insert(*at, n);
+                    path.pop();
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn def(&self, id: NodeId) -> &'static ElementDef {
         schema::element(self.nodes[id].kind).expect("kind is a built-in element")
     }
@@ -328,6 +462,31 @@ impl<'a> Compiler<'a> {
     // ---------- pass 1: allocate nodes, collect ids and declarations ----------
 
     fn prealloc(&mut self, el: &'a ast::Element, scope: usize, parent: Option<NodeId>, block: usize) -> R<NodeId> {
+        if self.nodes.len() >= MAX_ELEMENTS {
+            return err(format!("the program has more than {MAX_ELEMENTS} elements"), el.kind.span);
+        }
+        let by = if self.components.contains_key(&el.kind.name) { 1 } else { 2 };
+        self.nested(by, el.kind.span, |c| c.prealloc_inner(el, scope, parent, block))
+    }
+
+    /// `f`, `by` halves of a level deeper.
+    fn nested<X>(&mut self, by: usize, span: Span, f: impl FnOnce(&mut Self) -> R<X>) -> R<X> {
+        if self.depth + by > 2 * MAX_NESTED {
+            return err(format!("elements are more than {MAX_NESTED} levels deep, with those of the components"), span);
+        }
+        self.depth += by;
+        let x = f(self);
+        self.depth -= by;
+        x
+    }
+
+    fn prealloc_inner(
+        &mut self,
+        el: &'a ast::Element,
+        scope: usize,
+        parent: Option<NodeId>,
+        block: usize,
+    ) -> R<NodeId> {
         let name = &el.kind.name;
         let found = match (self.resolve)(el.kind.span.start, name) {
             None => self.components.get(name.as_str()).copied(),
@@ -427,24 +586,12 @@ impl<'a> Compiler<'a> {
                     }
                     self.shadow.insert((id, key(el)), child);
                 }
-                Member::If { then, otherwise, .. } => {
-                    self.blocks.push(Some(block));
-                    let b = self.blocks.len() - 1;
-                    self.declare_members(id, then, scope, b)?;
-                    self.blocks.push(Some(block));
-                    let b = self.blocks.len() - 1;
-                    self.declare_members(id, otherwise, scope, b)?;
+                Member::If { then, otherwise, span, .. } => {
+                    self.declare_block(id, then, scope, block, *span)?;
+                    self.declare_block(id, otherwise, scope, block, *span)?;
                 }
-                Member::For { body, .. } => {
-                    self.blocks.push(Some(block));
-                    let b = self.blocks.len() - 1;
-                    self.declare_members(id, body, scope, b)?
-                }
-                Member::Debug { body, .. } => {
-                    self.blocks.push(Some(block));
-                    let b = self.blocks.len() - 1;
-                    self.declare_members(id, body, scope, b)?
-                }
+                Member::For { body, span, .. } => self.declare_block(id, body, scope, block, *span)?,
+                Member::Debug { body, span } => self.declare_block(id, body, scope, block, *span)?,
                 // `platform { }` is resolved at compile time: the selected arm's members are
                 // declared in place (the same block), the rest are dropped entirely.
                 Member::Platform { arms, otherwise, .. } => {
@@ -459,6 +606,12 @@ impl<'a> Compiler<'a> {
             }
         }
         Ok(())
+    }
+
+    fn declare_block(&mut self, id: NodeId, body: &'a [Member], scope: usize, around: usize, span: Span) -> R<()> {
+        self.blocks.push(Some(around));
+        let block = self.blocks.len() - 1;
+        self.nested(2, span, |c| c.declare_members(id, body, scope, block))
     }
 
     fn ty(&self, t: &ast::Type) -> R<T> {
@@ -477,8 +630,12 @@ impl<'a> Compiler<'a> {
                     } else if let Some(m) = self.models.get(other) {
                         m.clone()
                     } else {
-                        let opts = ["int", "real", "bool", "string", "color", "list"];
-                        return err(format!("unknown type `{other}`{}", suggest(other, opts.into_iter())), n.span);
+                        let opts = ["int", "real", "bool", "string", "color", "list", "map"];
+                        let hint = match suggest(other, opts.into_iter()) {
+                            none if none.is_empty() => "; the built-in types are `int`, `real`, `bool`, `string`, `color`, `list<int>`, `map<int>`".into(),
+                            hint => hint,
+                        };
+                        return err(format!("unknown type `{other}`{hint}"), n.span);
                     }
                 }
             },
@@ -596,6 +753,7 @@ impl<'a> Compiler<'a> {
                             *span,
                         );
                     }
+                    self.links.push(((id, name.clone()), (tn, tp.clone()), *span));
                     self.nodes[id].two_way.push((name, tn, tp));
                 }
                 Member::Animate { path, ms, easing, span } => {
@@ -705,7 +863,7 @@ impl<'a> Compiler<'a> {
                     let otherwise = self.lower_members(id, else_members, scope, locals)?;
                     self.no_slot(&then, then_members)?;
                     self.no_slot(&otherwise, else_members)?;
-                    children.push(Child::If { cond, then, otherwise });
+                    children.push(Child::If { cond, then: then.into(), otherwise: otherwise.into() });
                 }
                 Member::For { item, index, model, filter, body, .. } => {
                     let (model_e, model_t) = self.expr(model, None, id, scope, locals)?;
@@ -732,7 +890,7 @@ impl<'a> Compiler<'a> {
                         item: item_id,
                         index: index_id,
                         filter: filter_e,
-                        body: body_children,
+                        body: body_children.into(),
                     });
                 }
                 // `Debug { … }` desugars to `if __debug { … }`: the children render only when
@@ -741,7 +899,11 @@ impl<'a> Compiler<'a> {
                 Member::Debug { body, .. } => {
                     let then = self.lower_members(id, body, scope, locals)?;
                     self.no_slot(&then, body)?;
-                    children.push(Child::If { cond: Expr::Call("__debug", vec![]), then, otherwise: vec![] });
+                    children.push(Child::If {
+                        cond: Expr::Call("__debug", vec![]),
+                        then: then.into(),
+                        otherwise: [].into(),
+                    });
                 }
                 // `platform { }`: lower only the selected arm's members in place.
                 Member::Platform { arms, otherwise, .. } => {
@@ -758,8 +920,8 @@ impl<'a> Compiler<'a> {
                     };
                     children.push(Child::If {
                         cond: Expr::Call("assert", vec![c, m]),
-                        then: vec![],
-                        otherwise: vec![],
+                        then: [].into(),
+                        otherwise: [].into(),
                     });
                 }
             }
@@ -919,6 +1081,13 @@ impl<'a> Compiler<'a> {
     }
 
     fn expr(&mut self, e: &ast::Expr, want: Option<&T>, id: NodeId, scope: usize, locals: &[Local]) -> R<(Expr, T)> {
+        self.exprs += 1;
+        if self.exprs > MAX_EXPRS {
+            return err(
+                "the program is too large: a `switch` in a `switch` or a component in a component repeats it",
+                e.span,
+            );
+        }
         Ok(match &e.kind {
             ExprKind::Int(v) => (Expr::Const(Const::Int(*v)), T::Int),
             ExprKind::Real(v) => (Expr::Const(Const::Real(*v)), T::Real),
@@ -1090,6 +1259,9 @@ impl<'a> Compiler<'a> {
     ) -> R<(Expr, T)> {
         if arms.is_empty() && default.is_none() {
             return err("`switch` needs at least one arm", span);
+        }
+        if arms.iter().map(|a| a.keys.len().max(1)).sum::<usize>() > MAX_KEYS {
+            return err(format!("`switch` has more than {MAX_KEYS} keys; use a `map`"), span);
         }
         // The scrutinee's type decides how bare-name keys are read.
         let (_, st) = self.expr(scrut, None, id, scope, locals)?;
@@ -1538,7 +1710,10 @@ impl<'a> Compiler<'a> {
                 }
                 _ => {
                     // Member access on a computed value, e.g. `(list).length`.
-                    let ExprKind::Member(base, m) = &e.kind else { unreachable!() };
+                    let ExprKind::Member(base, m) = &e.kind else {
+                        let (x, t) = self.expr(e, want, id, scope, locals)?;
+                        return Ok(Resolved::Value(x, t));
+                    };
                     let (b, bt) = self.expr(base, None, id, scope, locals)?;
                     return value_member(b, bt, m).map(|(x, t)| Resolved::Value(x, t));
                 }
@@ -1686,7 +1861,13 @@ impl<'a> Compiler<'a> {
             }
             n = self.nodes[cur].parent;
         }
-        err(format!("unknown name `{head_name}`{}", suggest(&head_name, cands.into_iter())), head.span)
+        let hint = match suggest(&head_name, cands.into_iter()) {
+            none if none.is_empty() && matches!(want, Some(T::String)) && head_name.starts_with(char::is_uppercase) => {
+                format!("; text is written in quotes: \"{head_name}\"")
+            }
+            hint => hint,
+        };
+        err(format!("unknown name `{head_name}`{hint}"), head.span)
     }
 
     /// Is block `target` the same as or an ancestor of block `from`?
@@ -1766,7 +1947,15 @@ fn coerce(x: Expr, have: &T, want: &T, span: Span) -> R<Expr> {
         (T::String, T::Color) => Ok(Expr::ParseColor(Box::new(x))),
         (_, T::String) if !matches!(have, T::Void | T::List(_)) => Ok(Expr::Concat(vec![x])),
         (T::List(a), T::List(b)) if matches!(x, Expr::List(ref v) if v.is_empty()) || a == b => Ok(x),
-        _ => err(format!("expected {}, found {}", want.show(), have.show()), span),
+        _ => {
+            let quoted = match (&x, want) {
+                (Expr::Const(Const::Str(s)), T::Int | T::Real) => s.parse::<f64>().is_ok(),
+                (Expr::Const(Const::Str(s)), T::Bool) => s == "true" || s == "false",
+                _ => false,
+            };
+            let hint = if quoted { "; write it without quotes" } else { "" };
+            err(format!("expected {}, found {}{hint}", want.show(), have.show()), span)
+        }
     }
 }
 

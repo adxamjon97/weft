@@ -2,7 +2,7 @@
 
 ## Install
 
-You need Rust (stable). In the Weft folder:
+You need [Rust](https://rustup.rs) 1.92 or newer. In the Weft folder:
 
 ```sh
 cargo install --path crates/weft-cli

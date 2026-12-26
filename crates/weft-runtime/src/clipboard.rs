@@ -13,6 +13,14 @@ pub fn set(text: &str) {
     OWN.with(|c| *c.borrow_mut() = text.to_string());
     #[cfg(all(feature = "window", desktop))]
     system::set(text);
+    #[cfg(browser)]
+    crate::window::copied(text);
+}
+
+/// The page tells what is pasted; it cannot be asked for it.
+#[cfg(browser)]
+pub(crate) fn pasted(text: &str) {
+    OWN.with(|c| *c.borrow_mut() = text.to_string());
 }
 
 /// The text on the clipboard; empty if something else is there.
@@ -25,7 +33,7 @@ pub fn get() -> String {
 }
 
 /// `window` has opened: from now on the clipboard is the one of the system.
-#[cfg(feature = "window")]
+#[cfg(all(feature = "window", not(browser)))]
 pub(crate) fn connect(window: &winit::window::Window) {
     #[cfg(desktop)]
     system::connect(window);
@@ -35,7 +43,7 @@ pub(crate) fn connect(window: &winit::window::Window) {
 
 /// The window is about to close. On Linux the text lives in the program that copied it; closing in
 /// order gives it to the clipboard manager, if there is one.
-#[cfg(feature = "window")]
+#[cfg(all(feature = "window", not(browser)))]
 pub(crate) fn disconnect() {
     #[cfg(desktop)]
     system::OPEN.take();

@@ -13,7 +13,7 @@ pub fn num(op: char, int: bool, a: &Value, b: &Value) -> Value {
             '+' => x.wrapping_add(y),
             '-' => x.wrapping_sub(y),
             '*' => x.wrapping_mul(y),
-            '%' if y != 0 => x % y,
+            '%' if y != 0 => x.wrapping_rem(y),
             _ => 0,
         });
     }
@@ -52,7 +52,7 @@ pub fn eq(a: &Value, b: &Value) -> bool {
 #[inline]
 pub fn neg(v: Value) -> Value {
     match v {
-        Value::Int(v) => Value::Int(-v),
+        Value::Int(v) => Value::Int(v.wrapping_neg()),
         v => Value::Real(-v.as_real()),
     }
 }
@@ -79,11 +79,40 @@ pub fn map(pairs: Vec<(Rc<str>, Value)>) -> Value {
     Value::Map(Rc::new(pairs))
 }
 
+/// The longest list that `for x in n` and `range` make: a larger number is a mistake, and would take
+/// all the memory.
+const MOST_ITEMS: usize = 1_000_000;
+
+/// `p = v` in a handler. A handler of its own change that doubles the value has no end.
+pub fn assign(p: &crate::reactive::Prop<Value>, v: Value) {
+    let size = match &v {
+        Value::Str(s) => s.len() / 64,
+        Value::List(l) => l.len() / 4,
+        _ => 0,
+    };
+    if size > MOST_ITEMS {
+        eprintln!("weft: a value of more than 60 MB is not set");
+        return;
+    }
+    p.set(v);
+}
+
+/// The numbers from `start` to before `end`.
+pub(crate) fn range(start: i64, end: i64, step: i64) -> Vec<Value> {
+    let inside = |i: &i64| if step > 0 { *i < end } else { step < 0 && *i > end };
+    let all = std::iter::successors(Some(start), |i| i.checked_add(step)).take_while(inside);
+    let list: Vec<Value> = all.take(MOST_ITEMS).map(Value::Int).collect();
+    if list.len() == MOST_ITEMS {
+        eprintln!("weft: a list of numbers from {start} to {end} is cut to {MOST_ITEMS} items");
+    }
+    list
+}
+
 /// Items of a `for` model: a list, or `0..n` for a number.
 pub fn items(m: &Value) -> Vec<Value> {
     match m {
         Value::List(l) => l.as_ref().clone(),
-        Value::Int(n) => (0..*n).map(Value::Int).collect(),
+        Value::Int(n) => range(0, *n, 1),
         _ => Vec::new(),
     }
 }

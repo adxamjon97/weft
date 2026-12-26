@@ -6,7 +6,7 @@ Window {
     padding: 20
     spacing: 16
     Text {
-      text: "Burchak bo'yicha radius"
+      text: "Burçak böyiça radius"
       color: white
       font.size: 18
       font.bold: true
@@ -36,7 +36,7 @@ Window {
       }
     }
     Text {
-      text: "Chat pufagi (bitta burchak o'tkir):"
+      text: "Chat pufagi (bitta burçak ötkir):"
       color: #cbd5e1
       font.size: 13
     }

@@ -80,8 +80,8 @@ mod tests {
     fn tasks_are_in_the_database() {
         let ui = App::new(open(":memory:").unwrap());
         ui.set_draft("x");
-        ui.emit_add(&["Non olish".into()]);
-        ui.emit_add(&["O'qish'); DROP TABLE tasks; --".into()]);
+        ui.emit_add(&["Non oliş".into()]);
+        ui.emit_add(&["Öqiş'); DROP TABLE tasks; --".into()]);
         assert_eq!((ui.draft().as_str(), ui.left()), ("", 2));
 
         let first = ui.tasks().get(0).unwrap().id;
@@ -90,7 +90,7 @@ mod tests {
         assert!(tasks(&ui.db).unwrap()[0].done);
 
         ui.emit_remove(&[first.into()]);
-        assert_eq!(titles(&ui), ["O'qish'); DROP TABLE tasks; --"]);
+        assert_eq!(titles(&ui), ["Öqiş'); DROP TABLE tasks; --"]);
         assert_eq!(ui.tasks().to_vec(), tasks(&ui.db).unwrap());
     }
 

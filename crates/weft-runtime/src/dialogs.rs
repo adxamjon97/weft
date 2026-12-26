@@ -107,7 +107,7 @@ pub fn use_system() {
 }
 
 /// Like `pump`, with the system's dialogs in front of `window`.
-#[cfg(feature = "window")]
+#[cfg(all(feature = "window", not(browser)))]
 pub(crate) fn pump_over(root: &NodeRc, window: &winit::window::Window) {
     #[cfg(all(feature = "dialogs", desktop))]
     if let Some(show) = system::SHOW.get() {
@@ -116,6 +116,91 @@ pub(crate) fn pump_over(root: &NodeRc, window: &winit::window::Window) {
     #[cfg(not(all(feature = "dialogs", desktop)))]
     let _ = (root, window);
 }
+
+/// A page: the browser shows the dialog and gives what is in the files, not where they are.
+#[cfg(browser)]
+mod on_page {
+    use super::*;
+    use crate::node::Node;
+    use std::cell::Cell;
+    use std::rc::{Rc, Weak};
+
+    struct Dialog {
+        id: u32,
+        node: Weak<Node>,
+        done: bool,
+        files: Vec<(String, Rc<[u8]>)>,
+    }
+
+    thread_local! {
+        static DIALOGS: RefCell<Vec<Dialog>> = const { RefCell::new(Vec::new()) };
+        static LAST: Cell<u32> = const { Cell::new(0) };
+    }
+
+    pub(crate) fn pump_page(root: &NodeRc) {
+        for (n, request) in answered(asked(root)) {
+            match request.mode.as_str() {
+                // The browser asks where to save when `page::save` gives it the file.
+                "save" => {
+                    let name = if request.file_name.is_empty() { "file" } else { &request.file_name };
+                    deliver(&n, vec![name.into()]);
+                }
+                "folder" => deliver(&n, Vec::new()),
+                _ => {
+                    let id = LAST.get() + 1;
+                    LAST.set(id);
+                    let dialog = Dialog { id, node: Rc::downgrade(&n), done: false, files: Vec::new() };
+                    DIALOGS.with_borrow_mut(|d| d.push(dialog));
+                    let kinds: Vec<String> = request.extensions.iter().map(|e| format!(".{e}")).collect();
+                    crate::window::pick(id, request.multiple, &kinds.join(","));
+                }
+            }
+        }
+        while let Some((node, names)) = finished() {
+            if let Some(n) = node {
+                deliver(&n, names);
+            }
+        }
+    }
+
+    /// A dialog that is done, with the names of its files. Only the last choice of an element stays.
+    fn finished() -> Option<(Option<NodeRc>, Vec<PathBuf>)> {
+        DIALOGS.with_borrow_mut(|all| {
+            let i = all.iter().position(|d| d.done)?;
+            all[i].done = false;
+            let (id, node) = (all[i].id, all[i].node.clone());
+            let names: Vec<PathBuf> = all[i].files.iter().map(|f| f.0.clone().into()).collect();
+            let gone = |d: &Dialog| match names.is_empty() {
+                true => d.id == id,
+                false => d.id != id && d.node.ptr_eq(&node),
+            };
+            all.retain(|d| !gone(d) && d.node.strong_count() > 0);
+            Some((node.upgrade(), names))
+        })
+    }
+
+    pub(crate) fn add_file(id: u32, name: String, data: &[u8]) {
+        DIALOGS.with_borrow_mut(|all| {
+            if let Some(d) = all.iter_mut().find(|d| d.id == id) {
+                d.files.push((name, data.into()));
+            }
+        });
+    }
+
+    pub(crate) fn done(id: u32) {
+        DIALOGS.with_borrow_mut(|all| all.iter_mut().filter(|d| d.id == id).for_each(|d| d.done = true));
+    }
+
+    /// The newest chosen file of this name.
+    pub(crate) fn chosen(name: &str) -> Option<Rc<[u8]>> {
+        DIALOGS.with_borrow(|all| {
+            let mut files = all.iter().rev().flat_map(|d| &d.files);
+            files.find(|f| f.0 == name).map(|f| f.1.clone())
+        })
+    }
+}
+#[cfg(browser)]
+pub(crate) use on_page::{add_file, chosen, done, pump_page};
 
 #[cfg(all(feature = "dialogs", desktop))]
 mod system {

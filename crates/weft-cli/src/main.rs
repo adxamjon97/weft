@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::SystemTime;
 
+mod browser;
 mod docs;
 mod i18n;
 mod kit;
@@ -33,13 +34,19 @@ use weft_runtime::{Node, NodeRc, Ui, schema};
 
 fn help() {
     eprintln!(
-        "usage:\n  weft check <file.weft>\n  weft run <file.weft>\n  weft render <file.weft> -o <out.png> [--scale N] [--size WxH]\n  weft build --native <file.weft> [-o bin] [--no-svg] [--features a,b] [--no-build] [--debug]   (native binary; --debug = fast preview build)\n  weft build --web <file.weft> [-o out.html] [--size WxH]\n  weft build --web --live <file.weft>   (interactive: handlers, bindings run in the browser)\n  weft build --target <name> <file.weft> [--no-build]   (desktop/linux/windows/macos/ios/android/web/lib/all)\n  weft serve <file.weft> [--port N]   (dev server: live web build, reloads on save)\n  weft targets   (list every build target)\n  weft cross-init <file.weft>   (Dockerfile + script for cross builds)\n  weft fmt <file.weft|folder> [--check] [--lang en|ru|uz]\n  weft gen <file.weft> [Name]\n  weft schema   (JSON for editors)\n  weft add [name...] [--lang en|ru|uz]   (Weft Kit components; no name: the list)\n  weft test [path] [--update] [name]   (*.test.weft)\n  weft mcp      (MCP server for AI assistants)\n  weft new <name>   (scaffold a starter app)\n  weft licenses [folder] [--target triple] [-o LICENSES.txt]   (license texts to ship with a program)\n  weft docs [out]   (documentation site, default ./site)\n\n  --component Name   with run/render/check: only that component (preview)\n  --theme name       with run/render: weft, material, fluent, cupertino (+ -dark)"
+        "usage:\n  weft check <file.weft>\n  weft run <file.weft>\n  weft render <file.weft> -o <out.png> [--scale N] [--size WxH] [--time ms]\n  weft build --native <file.weft> [-o bin] [--no-svg] [--features a,b] [--no-build] [--debug]   (native binary; --debug = fast preview build)\n  weft build --web <file.weft> [-o out.html] [--size WxH]\n  weft build --web --live <file.weft>   (interactive: handlers, bindings run in the browser)\n  weft build --browser <file.weft|project folder> [-o folder]   (the program with its Rust as a page, WebAssembly)\n  weft build --target <name> <file.weft> [--no-build]   (desktop/linux/windows/macos/ios/android/web/lib/all)\n  weft serve <file.weft> [--port N]   (dev server: live web build, reloads on save)\n  weft targets   (list every build target)\n  weft cross-init <file.weft>   (Dockerfile + script for cross builds)\n  weft fmt <file.weft|folder> [--check] [--lang en|ru|uz]\n  weft gen <file.weft> [Name]\n  weft schema   (JSON for editors)\n  weft add [name...] [--force] [--lang en|ru|uz]   (Weft Kit components; no name: the list)\n  weft test [path] [--update] [name]   (*.test.weft)\n  weft mcp      (MCP server for AI assistants)\n  weft new <name>   (scaffold a starter app)\n  weft licenses [folder] [--target triple] [-o LICENSES.txt]   (license texts to ship with a program)\n  weft docs [out]   (documentation site, default ./site)\n\n  --component Name   with run/render/check: only that component (preview)\n  --theme name       with run/render: weft, material, fluent, cupertino (+ -dark)"
     );
 }
 
 /// The help for a command that makes no sense.
 fn usage() -> ExitCode {
     help();
+    ExitCode::from(2)
+}
+
+/// What is wrong with the command, in one line: the whole help would hide it.
+fn misused(what: &str) -> ExitCode {
+    eprintln!("error: {what}; `weft --help` lists the commands");
     ExitCode::from(2)
 }
 
@@ -229,11 +236,11 @@ fn scaffold(name: &str) -> Result<(), String> {
             "Window {\n  title: \"{name}\"\n  width: 320\n  height: 200\n  align: center\n\n  property int count: 0\n\n  Column {\n    align: center\n    spacing: 12\n\n    Text {\n      text: \"Count: {count}\"\n      font.size: 20\n    }\n    Row {\n      spacing: 8\n      Button {\n        text: \"-\"\n        onClicked: count -= 1\n      }\n      Button {\n        text: \"+\"\n        primary: true\n        onClicked: count += 1\n      }\n    }\n  }\n}\n"
                 .replace("{name}", name),
         ),
-        ("\u{2e}gitignore", "/target\n/.weft-build\n".to_string()),
+        ("\u{2e}gitignore", "/target\n.weft-build/\n".to_string()),
         (
             "README.md",
             format!(
-                "# {name}\n\nA Weft app.\n\n- `weft run ui/app.weft` - live preview with hot reload\n- `weft build --web --live ui/app.weft -o app.html` - interactive web page\n- `cargo run` - build and run the native app\n"
+                "# {name}\n\nA Weft app: the window is written in `ui/app.weft`, the program starts in `src/main.rs`.\n\n- `weft run ui/app.weft` - live preview: change the file, save, and the window follows\n- `cargo run` - build and run the program\n- `cargo build --release` - the program to hand out, in `target/release`\n- `weft build --web --live ui/app.weft -o app.html` - the window as a web page\n- `weft add` - ready components, copied into `ui/components`\n"
             ),
         ),
     ];
@@ -390,6 +397,37 @@ fn build_native(
     let bytes = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
     println!("wrote {} ({:.1} MB, native {mode})", out.display(), bytes as f64 / 1_048_576.0);
     ExitCode::SUCCESS
+}
+
+/// `weft build --browser <file.weft|folder> [-o folder]`.
+fn build_browser(args: &[String]) -> ExitCode {
+    let (from, out) = match args {
+        [_, from] => (Path::new(from), "web"),
+        [_, from, o, out] if o == "-o" => (Path::new(from), out.as_str()),
+        _ => return usage(),
+    };
+    let project = if from.is_dir() {
+        from.to_path_buf()
+    } else {
+        // The same project as for `--native`, built for the browser.
+        let written = build_native(from, None, false, true, None, false);
+        if written != ExitCode::SUCCESS {
+            return written;
+        }
+        let stem = from.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        from.parent().unwrap_or(Path::new("")).join(".weft-build").join(platforms::crate_name(&stem))
+    };
+    println!("building {} (release, browser)...", from.display());
+    match browser::build(&project, Path::new(out)) {
+        Ok(size) => {
+            println!("wrote {out}/index.html and app.wasm ({:.1} MB); serve the folder", size as f64 / 1_048_576.0);
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 fn load(path: &Path) -> Result<NodeRc, String> {
@@ -640,7 +678,7 @@ fn main() -> ExitCode {
         return match scaffold(name) {
             Ok(()) => {
                 println!(
-                    "created {name}/\n\nnext:\n  cd {name}\n  weft run ui/app.weft     # live preview (hot reload)\n  cargo run                # build and run the app"
+                    "created {name}/\n\nnext:\n  cd {name}\n  weft run ui/app.weft     # live preview: change the file and save\n  cargo run                # build and run the program"
                 );
                 ExitCode::SUCCESS
             }
@@ -689,7 +727,10 @@ fn main() -> ExitCode {
         // `weft build --web <file.weft> [-o out.html] [--size WxH]\n  weft build --web --live <file.weft>   (interactive: handlers, bindings run in the browser)`
         // First step of the web target: a self-contained static HTML page.
         let web = flag(&mut args, "--web");
-        let live = flag(&mut args, "--live");
+        let mut live = flag(&mut args, "--live");
+        if flag(&mut args, "--browser") {
+            return build_browser(&args);
+        }
         let native = flag(&mut args, "--native");
         let no_svg = flag(&mut args, "--no-svg");
         let no_build = flag(&mut args, "--no-build");
@@ -702,6 +743,7 @@ fn main() -> ExitCode {
             if t == "web" {
                 // The web backend: handled by the shared web path below.
                 web = true;
+                live = true;
             } else if t == "desktop" {
                 let Some(file) = args.get(1).map(PathBuf::from) else { return usage() };
                 return build_native(&file, None, no_svg, no_build, None, debug);
@@ -729,19 +771,19 @@ fn main() -> ExitCode {
             weft_compiler::set_target("web");
         }
         if !web && !native {
-            eprintln!(
-                "error: `weft build` needs a target, e.g. `weft build --native app.weft` or `weft build --web app.weft`"
+            return misused(
+                "`weft build` needs a target: `weft build --native app.weft` or `weft build --web app.weft`",
             );
-            return usage();
         }
         if web && native {
-            eprintln!("error: pass one of --native or --web, not both");
-            return usage();
+            return misused("pass one of --native or --web, not both");
         }
         let mut out = None;
         let mut size = None;
         let mut features: Option<String> = None;
-        let Some(file) = args.get(1).map(PathBuf::from) else { return usage() };
+        let Some(file) = args.get(1).map(PathBuf::from) else {
+            return misused("`weft build` needs a file: `weft build --native app.weft`");
+        };
         let mut i = 2;
         while i < args.len() {
             match args[i].as_str() {
@@ -753,7 +795,7 @@ fn main() -> ExitCode {
                         Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?))
                     })
                 }
-                _ => return usage(),
+                other => return misused(&format!("`weft build` does not know `{other}`")),
             }
             i += 2;
         }
@@ -800,7 +842,13 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let Some(cmd) = args.first() else { return usage() };
-    let Some(file) = args.get(1).map(PathBuf::from) else { return usage() };
+    let known = ["check", "run", "render", "fmt", "gen"];
+    if !known.contains(&cmd.as_str()) {
+        return misused(&format!("there is no command `{cmd}`"));
+    }
+    let Some(file) = args.get(1).map(PathBuf::from) else {
+        return misused(&format!("`weft {cmd}` needs a file: `weft {cmd} app.weft`"));
+    };
     match cmd.as_str() {
         // Editors: `weft check file.weft --json [--stdin]` (unsaved text on stdin).
         "check" if file.to_string_lossy().ends_with(".test.weft") => {
@@ -889,11 +937,13 @@ fn main() -> ExitCode {
                             Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?))
                         })
                     }
-                    _ => return usage(),
+                    other => return misused(&format!("`weft render` does not know `{other}`")),
                 }
                 i += 2;
             }
-            let Some(out) = out else { return usage() };
+            let Some(out) = out else {
+                return misused("`weft render` needs a picture to write: `weft render app.weft -o app.png`");
+            };
             let root = match load(&file) {
                 Ok(r) => r,
                 Err(e) => {

@@ -132,7 +132,7 @@ fn parse_csv(text: &str) -> Vec<User> { /* ... */ }
 
 ## A compact, fast build
 
-`cargo build --release` already gives a small binary (the `tips` example is **6.4 MB**, with the GPU features ~7.4 MB). The recommended release profile — compact and fast by default:
+`cargo build --release` already gives a small binary (the `tips` example is **6.6 MB**; the GPU features add about 3 MB). The recommended release profile — compact and fast by default:
 
 ```toml
 [profile.release]

@@ -321,9 +321,12 @@ async function main() {
 
   // `tooltip`, `animations` and `font.mono`.
   assert.equal(await js(`${button('lively')}.title`), 'less "motion" <now>');
+  assert.equal(await js(`${button('lively')}.ariaLabel`), 'the "motion" <button>');
+  const names = '["Agree", "Done", "Loading", "Part"].map(n => (e => e && (e.role || e.type))(document.querySelector(`[aria-label="${n}"]`)))';
+  assert.deepEqual(await js(names), ['checkbox', 'img', 'progressbar', 'group']);
   await click('lively');
   await has('calm');
-  assert.equal(await js(`${button('calm')}.hasAttribute("title")`), false);
+  assert.equal(await js(`${button('calm')}.hasAttribute("title") || ${button('calm')}.hasAttribute("aria-label")`), false);
   assert.equal(await js('document.getAnimations().length'), 0, 'nothing moves');
   const mono = '[...document.querySelectorAll(".w-text")].find(t=>t.textContent==="iii")';
   assert.match(await js(`getComputedStyle(${mono}).fontFamily`), /mono/i);
@@ -333,6 +336,22 @@ async function main() {
   assert.equal(await relief('raised'), 'rgb(180, 190, 210) 4px 4px 10px 0px, rgb(255, 255, 255) -3px 0px 8px 0px');
   await click('raised');
   assert.equal((await relief('sunk')).match(/inset/g)?.length, 2);
+
+  // `selectable`: a drag selects, and only a click without it presses the card.
+  const card = '[...document.querySelectorAll(".w-sel")][0]';
+  const drag = async (from, to) => {
+    const [x, y] = await js(`(r=>[r.x,r.y+r.height/2])(${card}.getBoundingClientRect())`);
+    for (const [t, dx] of [['mouseMoved', from], ['mousePressed', from], ['mouseMoved', to], ['mouseReleased', to]]) {
+      await browser.mouse(t, { x: x + dx, y });
+    }
+    await pause(80);
+  };
+  assert.equal(await js(`getComputedStyle(${card}).userSelect`), 'text');
+  await drag(0, 100);
+  assert.equal(await js('getSelection().toString().trim()'), 'card 0');
+  await has('card 0', 'a selection is not a click');
+  await drag(5, 5);
+  await has('card 1');
 
   assert.deepEqual(await browser.errors(), []);
   console.log('live page: ok');

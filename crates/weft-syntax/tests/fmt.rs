@@ -60,3 +60,36 @@ fn line_ends_of_windows_stay() {
     assert_eq!(format(src), src);
     assert_eq!(format("Window { width: 1 }\r\n"), "Window {\r\n  width: 1\r\n}\r\n");
 }
+
+#[test]
+fn text_without_end_is_no_harm() {
+    // Spaces for each of these braces would take gigabytes.
+    assert!(format(&"{".repeat(30_000)).len() < 20_000_000);
+    assert!(format(&"\"{".repeat(100_000)).len() < 300_000);
+    assert_eq!(format("Row {\n a: 1 \r\r }\n"), "Row {\n  a: 1\n}\n");
+    assert_eq!(format(&("a".to_string() + &"\r".repeat(100_000) + "\n")), "a\r\n");
+}
+
+#[test]
+fn raw_text_is_the_same_with_every_line_end() {
+    let unix = "Text {\n  text: \"\"\"\n a\n  b\"\"\"\n}\n";
+    let windows = unix.replace('\n', "\r\n");
+    let text = |s: &str| format!("{:?}", weft_syntax::parse(s).unwrap()).contains(r#""\n a\n  b""#);
+    assert!(text(unix) && text(&windows));
+    assert_eq!(format(&windows), windows);
+    let odd = "Text {\n  text: \"\"\"\r\r\n\"\"\"\n}\n";
+    assert_eq!(format(&format(odd)), format(odd));
+}
+
+#[test]
+fn braces_that_end_no_block() {
+    let preview = "@preview \"a}\" { title: \"b\" }\nRow {}\n";
+    assert_eq!(format(preview), preview);
+    let arms = "Text {\n  text: switch(age) {\n    65: {\n      a: 1\n    }\n    else: \"b\"\n  }\n}\n";
+    assert_eq!(format(arms), arms);
+    let mixed = format("Row { if a { Text { x: 1 } Конец else { Text {} } }\n");
+    assert_eq!(format(&mixed), mixed);
+    let value = "Text {\n  width: ({\n    a: 1\n  } / 2)\n}\n";
+    assert_eq!(format("Text { width: ({a: 1} / 2) }\n"), value);
+    assert_eq!(format(value), value);
+}

@@ -75,7 +75,7 @@ weft::include_weft!("ui/app.weft");
 fn main() {
     let ui = App::new();
     ui.set_count(5);
-    ui.on_reset(|ui| ui.set_count(0));   // og'ir ishni Rust'da qilamiz
+    ui.on_reset(|ui| ui.set_count(0));   // oğir işni Rust'da qilamiz
     ui.run();
 }
 ```
@@ -132,7 +132,7 @@ fn parse_csv(text: &str) -> Vec<User> { /* ... */ }
 
 ## Kompakt, tez yiğiş
 
-`cargo build --release` allaqaçon kiçik binar beradi (`tips` misoli — **6,4 MB**, GPU bilan ~7,4 MB). Tavsiya etilgan release profili — standart holda kompakt va tez:
+`cargo build --release` allaqaçon kiçik binar beradi (`tips` misoli — **6,6 MB**; GPU 3 MB atrofida qöşadi). Tavsiya etilgan release profili — standart holda kompakt va tez:
 
 ```toml
 [profile.release]

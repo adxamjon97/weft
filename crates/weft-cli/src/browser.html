@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>
+ html,body{margin:0;height:100%;background:Canvas;color-scheme:light dark}
+ canvas{display:block;outline:none;touch-action:none}
+ textarea{position:absolute;left:0;top:0;padding:0;border:0;outline:0;resize:none;opacity:0;pointer-events:none;font-size:16px}
+ #mirror{position:absolute;left:0;top:0;contain:strict;forced-color-adjust:none}
+ #mirror *{position:absolute;box-sizing:border-box;margin:0;outline:0;overflow:hidden;overflow:clip;color:transparent;font-family:system-ui,sans-serif;line-height:1.2}
+ #mirror,#mirror *{pointer-events:none}
+ #mirror input{opacity:0}
+ #mirror ::selection{color:transparent;background:#fc08}
+ pre{font:14px/1.5 system-ui,sans-serif;color:#c33;padding:24px;white-space:pre-wrap}
+</style></head><body>
+<canvas id="window" tabindex="0" role="application"></canvas>
+<script>
+{script}
+</script></body></html>

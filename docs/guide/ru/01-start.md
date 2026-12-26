@@ -2,7 +2,7 @@
 
 ## Установка
 
-Нужен Rust (stable). В папке Weft:
+Нужен [Rust](https://rustup.rs) 1.92 или новее. В папке Weft:
 
 ```sh
 cargo install --path crates/weft-cli

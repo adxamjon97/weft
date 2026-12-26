@@ -8,21 +8,23 @@
 | `weft run app.weft --component Card` | только компонент `Card` (с данными из `preview Card`) |
 | `weft check app.weft` | проверить без запуска |
 | `weft fmt <файл или папка>` | привести к единому стилю (2 пробела, одно свойство на строку); предупреждает о строках длиннее 120 символов (подсказка, не ошибка); `--check` — только проверить; `--lang en\|ru\|uz` — переписать код на этом языке |
-| `weft render app.weft -o app.png --scale 2` | нарисовать в PNG без окна |
+| `weft render app.weft -o app.png --scale 2` | нарисовать в PNG без окна; `--size 800x600`, `--time <мс>` — момент перехода `enter` |
 | `weft build --native app.weft` | компиляция в небольшой стрипнутый нативный бинарник (см. [Цели сборки](06-web.md)) |
 | `weft build --native --debug app.weft` | быстрый бинарник для предпросмотра: обычный debug-профиль (без LTO), пересборка в разы быстрее; использует бэкенд Cranelift, если он есть в nightly-тулчейне |
 | `weft build --web app.weft -o app.html` | экспорт экрана в самостоятельную статическую HTML-страницу |
 | `weft build --web --live app.weft` | интерактивная страница: обработчики, привязки, `if`/`for` работают в браузере |
+| `weft build --browser <folder>` | вся программа вместе с Rust как страница, WebAssembly (см. [Цели сборки](06-web.md)) |
 | `weft gen app.weft App` | показать сгенерированный Rust-код |
 | `weft docs [папка]` | собрать этот сайт |
 | `weft schema` | описание элементов в JSON (для редакторов) |
 | `weft test [папка] [--update] [имя]` | UI-тесты из файлов `*.test.weft`, без окна |
 | `weft new <name>` | создать стартовое приложение (Cargo-проект + `ui/app.weft`) |
-| `weft add [имя ...] [--force] [--lang ru]` | скопировать готовый компонент Weft Kit в `components/` (без имени — список) |
+| `weft add [имя ...] [--force] [--lang en\|ru\|uz]` | скопировать готовый компонент Weft Kit в `components/` (без имени — список) |
 | `weft build --target <name> app.weft` | собрать для платформы (см. «Платформы» ниже) |
 | `weft serve app.weft [--port N]` | сервер разработки: отдаёт живую веб-сборку, перезагружает браузер при сохранении |
 | `weft targets` | список всех целей сборки и что для них нужно |
 | `weft cross-init app.weft` | записать `Dockerfile.cross` и скрипт для сборки под другие системы |
+| `weft licenses [папка]` | собрать тексты лицензий, которые идут вместе с программой (см. ниже) |
 | `weft mcp` | MCP-сервер для AI-ассистентов (см. ниже) |
 
 ## Платформы
@@ -39,7 +41,7 @@
 | `android` | `.so` для каждого ABI → `.apk`/`.aab` | Android NDK + `cargo-ndk` + Gradle (только файлы проекта: окно пока не запускается) |
 | `web` | самостоятельный `.html` | ничего (то же, что `--web --live`) |
 | `lib` | `cdylib` + `staticlib` + `weft.h` | ничего: **Weft внутри любого приложения на C/C++/Swift/Kotlin** |
-| `all` | всё, что собирается на этом компьютере | — |
+| `all` | `desktop` и `lib`: они собираются на любом компьютере | ничего |
 
 `--target lib` даёт динамическую и статическую библиотеки и заголовок C; приложение подключает их и вызывает `weft_run()`. Для других систем используется [`cross`](https://github.com/cross-rs/cross) (Docker), если он установлен; `weft cross-init` записывает `Dockerfile.cross` и `weft-cross.sh`, которые собирают Linux, Windows и Android в одном образе. Для Apple создаётся заготовка со следующим шагом в `APPLE.md`: нужен Mac с Xcode.
 
@@ -98,7 +100,7 @@ test "login shows an error" {
 
 ```sh
 python3 scripts/package-vscode.py
-code --install-extension target/weft-0.2.3.vsix
+code --install-extension target/weft-*.vsix
 ```
 
 Что даёт:
@@ -134,8 +136,8 @@ claude mcp add weft -- weft mcp
 | `render` | PNG окна или одного компонента, в любой теме |
 | `interact` | нажать кнопку (по `id` или тексту), ввести текст, клавиша, задать свойство → скриншот и значения свойств |
 | `kit` | готовые компоненты Weft Kit: список, свойства и код |
-| `fmt` | привести код к стилю |
-| `schema` | все элементы, свойства, типы, сигналы, темы |
+| `fmt` | привести код к стилю; `lang` переписывает его по-английски, по-русски или по-узбекски |
+| `schema` | все элементы, свойства, типы, сигналы, темы и таблицы слов языков |
 | `components` | компоненты проекта и их файлы |
 | `docs` | эта документация в Markdown |
 

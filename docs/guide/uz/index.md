@@ -59,12 +59,12 @@ Weft turli tizimlarning eng yaxşi ğoyalari va sinalgan Rust kutubxonalaridan y
 | | Weft | Qt / QML | Slint | egui | Flutter | Electron |
 |---|---|---|---|---|---|---|
 | Interfeys tili | `.weft` (QML kabi) | QML | `.slint` | Rust kodi | Dart kodi | HTML/CSS/JS |
-| Dastur hajmi | **4,6 MB** (GPU bilan 7,4 MB) | 30+ MB kutubxonalar | kiçik | 11,9 MB | ~20 MB va undan köp | 100+ MB |
-| Yonida nima kerak | heç narsa | Qt kutubxonalari | heç narsa | heç narsa | Flutter dvigateli | içida Çromium |
+| Dastur hajmi | **6,5 MB** (GPU bilan 9,2 MB) | 30+ MB kutubxonalar | kiçik | 11,9 MB | ~20 MB va undan köp | 100+ MB |
+| Yonida nima kerak | heç narsa | Qt kutubxonalari | heç narsa | heç narsa | Flutter dvigateli | içida Chromium |
 | Hot reload | ha, holat saqlanadi | qisman | körib çiqiş | yöq | ha | ha |
 | Interfeysda şeyderlar va 3D | ha (wgpu) | ha | çeklangan | öz kodingiz bilan | çeklangan | WebGL |
 | Yiğişdagi xatolar | ha, cargo kabi | işga tuşganda | ha | ha (Rust) | ha | işga tuşganda |
-| Litsenziya | MIT / Apaçe-2.0 / zlib — tanlov böyiça, bepul | LGPL / tijoriy | GPL / pullik / atributsiya bilan bepul | MIT / Apaçe | BSD | MIT |
+| Litsenziya | MIT / Apache-2.0 / zlib — tanlov böyiça, bepul | LGPL / tijoriy | GPL / pullik / atributsiya bilan bepul | MIT / Apache | BSD | MIT |
 
 Keyingi versiyalar: [Versiyalar rejasi](09-roadmap.md).
 
@@ -86,16 +86,20 @@ Bitta IR'dan öşa kodning özi ikki yöl bilan işlaydi: işlab çiqişda **int
 | | |
 |---|---|
 | Kreytlar | 9 (`weft-schema` … `weft-cli`) |
-| Rust kod | ~13 100 qator |
-| Testlar | 66 unit + `.test.weft` |
-| Elementlar | 65 · Kit komponentlari 14 · temalar 4×2 |
-| Sözlar (en / ru / uz) | 169 |
-| Release binar | 5,3 MB (hisoblagiç) |
+| Rust kod | ~34 000 qator, testlar bilan |
+| Testlar | 270 ga yaqin + `.test.weft` |
+| Elementlar | 36 · Kit komponentlari 18 · temalar 4×2 |
+| Sözlar (en / ru / uz) | 179 |
+| Release binar | 6,5 MB (hisoblagiç) |
 
-Tizim diagrammasi (kreytlar va ularning böğlanişi): [architecture.html](../architecture.html).
+Tizim diagrammasi (kreytlar va ularning böğlanişi): [architecture.html](../../architecture.html).
 
 ## Misollar
 
-{{examples}}
+Fayllar `examples` papkasida; istalgani şunday işga tuşadi: `weft run examples/counter.weft`.
+
+<!-- examples -->
+
+Bu qöllanma sayt körinişida ham bor: Weft papkasida `weft docs` uni `site/` ga yozadi. Dasturning özidan yiğiladigan sahifalar faqat öşa yerda: «Elementlar» (barça xossalar turi va standart qiymati bilan), «Komponentlar», «Mavzular» va sözlar jadvali.
 
 Keyingisi: [Boşlaş](01-start.md) → [Qadamma-qadam](02-tutorial.md) → [Til](03-language.md) → [Bir neça fayldan iborat loyiha](04-project.md) → [Weft Studio](07-studio.md).

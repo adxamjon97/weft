@@ -3,14 +3,28 @@
 
 use tiny_skia::Pixmap;
 
+/// What is in a file; None for what has no end, such as a device.
+pub(crate) fn read(path: &str) -> Option<Vec<u8>> {
+    std::fs::metadata(path).ok()?.is_file().then(|| std::fs::read(path).ok()).flatten()
+}
+
 /// Decode a raster image file (PNG, JPEG, WebP) by its content.
 pub fn load_raster(path: &str) -> Option<Pixmap> {
-    let bytes = std::fs::read(path).ok()?;
-    decode_raster(&bytes)
+    decode_raster(&read(path)?)
+}
+
+/// Whether a file of `len` bytes can hold a picture of this size, and memory can: a damaged or
+/// hostile header of a few bytes may ask for gigabytes.
+fn fits(w: u64, h: u64, len: usize) -> bool {
+    w.checked_mul(h).is_some_and(|n| n <= 1 << 28 && n <= (1 << 24) + len as u64 * 20_000)
 }
 
 pub fn decode_raster(bytes: &[u8]) -> Option<Pixmap> {
     if bytes.starts_with(b"\x89PNG") {
+        let side = |at: usize| bytes.get(at..at + 4).map(|b| u32::from_be_bytes(b.try_into().unwrap()) as u64);
+        if !fits(side(16)?, side(20)?, bytes.len()) {
+            return None;
+        }
         return Pixmap::decode_png(bytes).ok();
     }
     #[cfg(feature = "svg")]
@@ -43,8 +57,12 @@ fn jpeg(bytes: &[u8]) -> Option<Pixmap> {
     use zune_jpeg::zune_core::options::DecoderOptions;
     let opts = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGBA);
     let mut d = JpegDecoder::new_with_options(ZCursor::new(bytes), opts);
-    let px = d.decode().ok()?;
+    d.decode_headers().ok()?;
     let (w, h) = d.dimensions()?;
+    if !fits(w as u64, h as u64, bytes.len()) {
+        return None;
+    }
+    let px = d.decode().ok()?;
     from_rgba(w as u32, h as u32, &px)
 }
 
@@ -52,6 +70,9 @@ fn jpeg(bytes: &[u8]) -> Option<Pixmap> {
 fn webp(bytes: &[u8]) -> Option<Pixmap> {
     let mut d = image_webp::WebPDecoder::new(std::io::Cursor::new(bytes)).ok()?;
     let (w, h) = d.dimensions();
+    if !fits(w as u64, h as u64, bytes.len()) {
+        return None;
+    }
     let mut buf = vec![0u8; d.output_buffer_size()?];
     d.read_image(&mut buf).ok()?;
     if d.has_alpha() {
@@ -132,5 +153,25 @@ impl Svg {
         resvg::render(&self.0, tiny_skia::Transform::from_row(sx, 0.0, 0.0, sy, dx, dy), &mut pm.as_mut());
         #[cfg(not(feature = "svg"))]
         let _ = (pm, sx, sy, dx, dy);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_damaged_size_takes_no_memory() {
+        let mut png = tiny_skia::Pixmap::new(3, 2).unwrap().encode_png().unwrap();
+        assert!(super::decode_raster(&png).is_some());
+        png[16..20].fill(0x7f);
+        assert!(super::decode_raster(&png).is_none());
+        assert!(super::decode_raster(&png[..18]).is_none());
+        assert!(super::fits(12_000, 9_000, 9_000_000) && !super::fits(60_000, 60_000, 9_000_000));
+        assert!(!super::fits(16_000, 16_000, 400));
+    }
+
+    #[test]
+    fn a_device_is_not_read() {
+        assert!(super::read("/dev/zero").is_none());
+        assert!(super::read("no such file").is_none());
     }
 }

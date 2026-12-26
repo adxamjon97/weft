@@ -449,6 +449,7 @@ Window {
     y: 520
     text: calm ? "calm" : "lively"
     tooltip: calm ? "" : "less \"motion\" <now>"
+    accessibleName: calm ? "" : "the \"motion\" <button>"
     onClicked: calm = !calm
   }
   Relief {
@@ -461,5 +462,25 @@ Window {
     text: "iii"
     font.mono: true
     enter: fade 5000
+  }
+  Column {
+    x: 1040
+    y: 520
+    Checkbox { accessibleName: "Agree" }
+    Icon { name: "check"; accessibleName: "Done" }
+    ProgressBar { value: 0.5; accessibleName: "Loading" }
+    Rectangle { accessibleName: "Part"; Text { text: "in the part" } }
+  }
+  property int taps: 0
+  Rectangle {
+    x: 800
+    y: 520
+    width: 200
+    height: 30
+    onClicked: taps += 1
+    Text {
+      text: "card " + taps
+      selectable: true
+    }
   }
 }

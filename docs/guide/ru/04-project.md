@@ -15,6 +15,7 @@ my-app/
     badge.weft               // маленький компонент — просто файл
   widgets/
     header.weft              // подключается через import
+    layout.weft
   shaders/
     plasma.wgsl
 ```
@@ -28,11 +29,11 @@ my-app/
 ## import
 
 ```weft
-import "widgets/header.weft"                        // всё из файла
-import { Header, Footer } from "widgets/layout.weft"  // только эти компоненты
-import { Header as TopBar } from "widgets/layout.weft" // под другим именем
-import "widgets"                                    // папка: см. ниже
-import "../shared/buttons.weft"                     // путь — от текущего файла
+import "widgets/header.weft"                          // всё из файла
+import { Toolbar, Footer } from "widgets/layout.weft" // только эти компоненты
+import { Sidebar as Menu } from "widgets/layout.weft"  // под другим именем
+import "widgets"                                      // папка: см. ниже
+import "../shared/buttons.weft"                       // путь — от текущего файла
 
 Window {
   Header {
@@ -49,7 +50,7 @@ Window {
 - иначе — каждый `*.weft` в папке и каждая подпапка по тому же правилу;
 - `*.logic.weft` и `*.style.weft` подключаются вместе со своим `*.weft` (с версии 0.3), отдельно как интерфейс не берутся.
 
-С `{ ... }` в файле видны только перечисленные имена; остальные компоненты того файла недоступны (но сам файл пользуется ими как обычно). Нет такого имени — ошибка сборки с подсказкой: ``error: `layout.weft` has no component `Hedaer` (did you mean `Header`?)``. Компоненты из `components/` видны везде без `import`.
+С `{ ... }` в файле видны только перечисленные имена; остальные компоненты того файла недоступны (но сам файл пользуется ими как обычно). Нет такого имени — ошибка сборки с подсказкой: ``error: `layout.weft` has no component `Tolbar` (did you mean `Toolbar`?)``. Компоненты из `components/` видны везде без `import`. Два компонента с одним именем в проекте — ошибка; `as` даёт одному из них другое имя.
 
 Отдельного слова `use` нет: логика, модели и функции (с версии 0.3) подключаются так же — `import { Users } from "users/users.logic.weft"`.
 

@@ -10,6 +10,8 @@
 //! The formatter works on the text, not on the AST, so it never loses a comment.
 
 const INDENT: &str = "  ";
+/// The parser refuses deeper code long before; without an end the spaces would fill the memory.
+const MOST_INDENTS: usize = 200;
 
 /// Format and write the code in `lang`, or in the file's own language (a file with any
 /// Russian Weft word stays Russian, with `Начало … Конец` blocks).
@@ -29,8 +31,12 @@ pub fn format_lang(src: &str, lang: Option<crate::lang::Lang>) -> Result<String,
 pub fn format(src: &str) -> String {
     // A file with the line ends of Windows keeps them.
     if src.contains("\r\n") {
-        return format(&src.replace("\r\n", "\n")).replace('\n', "\r\n");
+        return lay_out(&src.replace("\r\n", "\n")).replace('\n', "\r\n");
     }
+    lay_out(src)
+}
+
+fn lay_out(src: &str) -> String {
     let mut f = Fmt { out: String::new(), depth: 0, brk: false, src_lines: 0, no_blank: true, line_start: true };
     let b = src.as_bytes();
     let mut i = 0;
@@ -50,7 +56,7 @@ pub fn format(src: &str) -> String {
                     i += 1;
                 }
                 if !f.line_start && i < b.len() && b[i] != b'\n' {
-                    f.out.push_str(if src[s..i].contains('\t') { " " } else { &src[s..i] });
+                    f.out.push_str(if src[s..i].contains(['\t', '\r']) { " " } else { &src[s..i] });
                 }
             }
             // `import { A, B } from "x.weft"` stays on one line as written.
@@ -63,8 +69,7 @@ pub fn format(src: &str) -> String {
             b'@' if f.depth == 0 && f.line_start => {
                 let e = src[i..].find('\n').map_or(b.len(), |n| i + n);
                 let line = &src[i..e];
-                let (opens, closes) = (line.matches('{').count(), line.matches('}').count());
-                if opens == closes {
+                if balanced(line.as_bytes()) {
                     f.text(line.trim_end());
                     i = e;
                 } else {
@@ -120,12 +125,15 @@ pub fn format(src: &str) -> String {
                 while j < b.len() && matches!(b[j], b' ' | b'\t' | b'\r' | b'\n') {
                     j += 1;
                 }
-                if src[j..].starts_with("else") && !src[j + 4..].starts_with(|c: char| c.is_alphanumeric() || c == '_')
-                {
+                // `else:` is an arm of a `switch`, after a value that ends with `}`.
+                let word = src[j..].strip_prefix("else");
+                if word.is_some_and(|r| {
+                    !r.starts_with(|c: char| c.is_alphanumeric() || c == '_') && !r.trim_start().starts_with(':')
+                }) {
                     f.out.push(' ');
                     f.text("else");
                     i = j + 4;
-                } else {
+                } else if !continues(&src[i..]) {
                     f.newline();
                 }
             }
@@ -192,7 +200,7 @@ const JOINED: usize = 100;
 /// `for x in list {` around one element becomes `for x in list: Row {`, and `if` likewise when it
 /// has no `else`. `text` is formatted already.
 fn join_single(text: &str) -> String {
-    let mut lines: Vec<String> = text.lines().map(String::from).collect();
+    let mut lines: Vec<String> = text.trim_end_matches('\n').split('\n').map(String::from).collect();
     // From the innermost block out, so a block that was joined is seen as it will stay.
     for start in (0..lines.len()).rev() {
         if let Some((close, head)) = single_element(&lines, start) {
@@ -245,8 +253,34 @@ fn single_element(lines: &[String], start: usize) -> Option<(usize, String)> {
     if last + 1 != close || !closes(lines[close].trim()) || !lines[start..=close].iter().all(plain) {
         return None;
     }
+    let after = lines.get(close + 1).and_then(|l| l.split_whitespace().next());
+    if after.is_some_and(|w| english(w) == "else") {
+        return None;
+    }
     let joined = format!("{head}: {inner}");
     (joined.chars().count() <= JOINED).then_some((close, joined))
+}
+
+/// Does an expression go on after the `}` of a map or a `switch`: `{ a: 1 }.a`, `len({ a: 1 })`?
+/// A line break here would end it.
+fn continues(rest: &str) -> bool {
+    let rest = rest.trim_start_matches([' ', '\t', '\r']);
+    rest.starts_with(|c| ".,)]?:+-*/%=!<>&|".contains(c)) && !rest.starts_with("//") && !rest.starts_with("/*")
+}
+
+/// Are there as many `{` as `}` outside of the strings of a line?
+fn balanced(b: &[u8]) -> bool {
+    let (mut open, mut i) = (0, 0);
+    while i < b.len() {
+        match b[i] {
+            b'"' => i = string_end(b, i) - 1,
+            b'{' => open += 1,
+            b'}' => open -= 1,
+            _ => {}
+        }
+        i += 1;
+    }
+    open == 0
 }
 
 /// Does `b[i..]`, after spaces, begin a `{ … }` whose braces balance before the next newline?
@@ -300,13 +334,18 @@ fn matching_brace(b: &[u8], j: usize) -> usize {
 fn string_end(b: &[u8], i: usize) -> usize {
     let mut j = i + 1;
     let mut brace = 0;
+    // The braces around each string that this one is in.
+    let mut outer = Vec::new();
     while j < b.len() {
         match b[j] {
             b'\\' => j += 1,
             b'{' => brace += 1,
             b'}' if brace > 0 => brace -= 1,
-            b'"' if brace > 0 => j = string_end(b, j) - 1,
-            b'"' => return j + 1,
+            b'"' if brace > 0 => outer.push(std::mem::take(&mut brace)),
+            b'"' => match outer.pop() {
+                Some(n) => brace = n,
+                None => return j + 1,
+            },
             b'\n' => return j,
             _ => {}
         }
@@ -349,7 +388,7 @@ impl Fmt {
         self.src_lines = 0;
         self.no_blank = false;
         if self.line_start {
-            for _ in 0..self.depth {
+            for _ in 0..self.depth.min(MOST_INDENTS) {
                 self.out.push_str(INDENT);
             }
             self.line_start = false;

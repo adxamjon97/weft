@@ -87,7 +87,7 @@ pub const PLATFORMS: &[Platform] = &[
         triple: "",
         crate_type: "",
         build: Build::Web,
-        needs: "nothing (use --web / --web --live)",
+        needs: "nothing (the same as --web --live)",
         artifact: "self-contained .html",
     },
     Platform {
@@ -112,7 +112,7 @@ pub fn list() -> ExitCode {
         let triple = if p.triple.is_empty() { "—" } else { p.triple };
         println!("  {:<9} {:<28} {:<16} {}", p.name, triple, p.artifact, p.needs);
     }
-    println!("\n  all            build every target that can build on this machine");
+    println!("\n  all            desktop and lib, which build on any machine");
     println!("\nCross-compiling (linux/windows/android) uses `cross` (Docker) when installed.");
     println!("Run `weft cross-init <file.weft>` to write a Dockerfile + script for reproducible builds.");
     ExitCode::SUCCESS
@@ -279,7 +279,8 @@ pub fn build(file: &Path, target: &str, no_build: bool) -> ExitCode {
             cmd.args(["--target", plat.triple]);
         }
     }
-    let status = cmd.current_dir(&build_dir).status();
+    // The message below says where the program is, whatever CARGO_TARGET_DIR says.
+    let status = cmd.args(["--target-dir", "target"]).current_dir(&build_dir).status();
     match status {
         Ok(s) if s.success() => {
             println!(
@@ -342,7 +343,7 @@ pub fn cross_init(file: &Path) -> ExitCode {
     let ok2 = write_file(&dir.join("weft-cross.sh"), script);
     match (ok1, ok2) {
         (Ok(()), Ok(())) => {
-            println!("wrote {}/Dockerfile.cross and weft-cross.sh", dir.display());
+            println!("wrote {} and weft-cross.sh", dir.join("Dockerfile.cross").display());
             println!("run: bash weft-cross.sh {}", file.display());
             ExitCode::SUCCESS
         }

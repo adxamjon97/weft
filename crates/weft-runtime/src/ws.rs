@@ -1,5 +1,5 @@
 //! The `WebSocket` element's runtime: open a ws:// or wss:// connection when a node's `url` is
-//! set, run it on a background thread, send text when `send` changes, and deliver incoming
+//! set, run it on a background thread (a page has the browser's own `WebSocket`), send text when `send` changes, and deliver incoming
 //! messages and connection events back to the node on the main thread. Driven by `pump`, which
 //! the window loop calls each iteration.
 //!
@@ -32,8 +32,8 @@ static QUEUE: std::sync::Mutex<Vec<Event>> = std::sync::Mutex::new(Vec::new());
 struct Conn {
     /// A connection does not keep its element alive; it closes when the element is gone.
     node: std::rc::Weak<crate::node::Node>,
-    /// Outgoing text; dropping the sender tells the worker thread to close.
-    tx: std::sync::mpsc::Sender<String>,
+    /// Outgoing text; dropping it closes the connection.
+    tx: Line,
 }
 
 #[cfg(feature = "net")]
@@ -63,7 +63,7 @@ pub fn pump(root: &NodeRc) -> bool {
                 c.set(v + 1);
                 v
             });
-            let (tx, rx) = std::sync::mpsc::channel::<String>();
+            let tx = open(id, url.clone());
             CONNS.with(|c| c.borrow_mut().insert(id, Conn { node: std::rc::Rc::downgrade(n), tx }));
             {
                 let mut st = n.state.borrow_mut();
@@ -72,7 +72,6 @@ pub fn pump(root: &NodeRc) -> bool {
                 st.ws_sent = None;
             }
             n.set_internal("connected", Value::Bool(false));
-            spawn(id, url, rx);
         }
         // Send when `send` changes to a new value.
         let send = n.text("send");
@@ -119,7 +118,59 @@ pub fn pump(root: &NodeRc) -> bool {
     CONNS.with(|c| !c.borrow().is_empty())
 }
 
-#[cfg(feature = "net")]
+#[cfg(all(feature = "net", not(browser)))]
+type Line = std::sync::mpsc::Sender<String>;
+
+#[cfg(all(feature = "net", not(browser)))]
+fn open(id: u64, url: String) -> Line {
+    let (tx, rx) = std::sync::mpsc::channel();
+    spawn(id, url, rx);
+    tx
+}
+
+/// A connection that the page holds.
+#[cfg(all(feature = "net", browser))]
+struct Line(u64);
+
+#[cfg(all(feature = "net", browser))]
+impl Line {
+    fn send(&self, text: String) -> Result<(), ()> {
+        crate::window::tell(self.0, &text);
+        Ok(())
+    }
+}
+
+#[cfg(all(feature = "net", browser))]
+impl Drop for Line {
+    fn drop(&mut self) {
+        crate::window::disconnect(self.0);
+    }
+}
+
+#[cfg(all(feature = "net", browser))]
+fn open(id: u64, url: String) -> Line {
+    crate::window::connect(id, &url);
+    Line(id)
+}
+
+/// What the page tells of connection `id`.
+#[cfg(browser)]
+pub(crate) fn news(id: u64, what: u32, text: String) {
+    #[cfg(feature = "net")]
+    {
+        let kind = match what {
+            0 => Kind::Open,
+            1 => Kind::Message(text),
+            2 => Kind::Closed,
+            _ => Kind::Error(text),
+        };
+        QUEUE.lock().unwrap().push(Event { id, kind });
+    }
+    #[cfg(not(feature = "net"))]
+    let _ = (id, what, text);
+}
+
+#[cfg(all(feature = "net", not(browser)))]
 fn spawn(id: u64, url: String, rx: std::sync::mpsc::Receiver<String>) {
     use std::sync::mpsc::TryRecvError;
     use tungstenite::Message;
@@ -182,7 +233,7 @@ fn spawn(id: u64, url: String, rx: std::sync::mpsc::Receiver<String>) {
 }
 
 /// Make the connection's reads non-blocking so one thread can both send and receive.
-#[cfg(feature = "net")]
+#[cfg(all(feature = "net", not(browser)))]
 fn set_nonblocking(socket: &mut tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<std::net::TcpStream>>) {
     use tungstenite::stream::MaybeTlsStream;
     match socket.get_mut() {

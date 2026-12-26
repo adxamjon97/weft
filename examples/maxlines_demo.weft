@@ -6,7 +6,7 @@ Window {
     padding: 18
     spacing: 14
 
-    property string long: "Weft — bu deklarativ UI tili bo'lib, kichik va tez Rust binarlariga kompilyatsiya qilinadi va o'z renderi bilan ishlaydi."
+    property string long: "Weft — bu deklarativ UI tili bölib, kiçik va tez Rust binarlariga kompilyatsiya qilinadi va öz renderi bilan işlaydi."
 
     Text {
       text: "maxLines: 1"
@@ -33,7 +33,7 @@ Window {
     }
 
     Text {
-      text: "cheklovsiz (wrap)"
+      text: "çeklovsiz (wrap)"
       color: #94a3b8
       font.size: 12
     }

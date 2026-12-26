@@ -2,7 +2,7 @@
 
 ## Örnatiş
 
-Rust (stable) kerak. Weft papkasida:
+[Rust](https://rustup.rs) 1.92 yoki yangiroği kerak. Weft papkasida:
 
 ```sh
 cargo install --path crates/weft-cli
@@ -17,7 +17,7 @@ Birinçi relizdan keyin papka kerak emas: `cargo install weft-ui-cli`. (crates.i
 ```sh
 docker build -f docker/Dockerfile -t weft .
 docker run --rm -v "$PWD:/app" weft test
-docker run --rm -i -v "$PWD:/app" weft mcp        # AI-agentlar uchun MCP-server
+docker run --rm -i -v "$PWD:/app" weft mcp        # AI-agentlar uçun MCP-server
 ```
 
 `docker/Dockerfile.dev` — öşa `weft` va qöşimça Rust, ilovalarni konteyner içida yiğiş uçun.
@@ -26,7 +26,7 @@ docker run --rm -i -v "$PWD:/app" weft mcp        # AI-agentlar uchun MCP-server
 
 ```sh
 nix run .                     # oynali weft (Wayland, X11, Vulkan ulangan)
-nix build .#headless          # oynasiz, serverlar va CI uchun
+nix build .#headless          # oynasiz, serverlar va CI uçun
 nix develop                   # Rust, rust-analyzer, Node va oyna kutubxonalari
 ```
 

@@ -59,7 +59,7 @@ Sizes are for a "window with a button" program, Linux x86_64, release.
 | | Weft | Qt / QML | Slint | egui | Flutter | Electron |
 |---|---|---|---|---|---|---|
 | UI language | `.weft` (like QML) | QML | `.slint` | Rust code | Dart code | HTML/CSS/JS |
-| Program size | **4.6 MB** (7.4 MB with GPU) | 30+ MB of libraries | small | 11.9 MB | ~20 MB and more | 100+ MB |
+| Program size | **6.5 MB** (9.2 MB with GPU) | 30+ MB of libraries | small | 11.9 MB | ~20 MB and more | 100+ MB |
 | Needed next to it | nothing | Qt libraries | nothing | nothing | Flutter engine | Chromium inside |
 | Hot reload | yes, keeps state | partly | preview | no | yes | yes |
 | Shaders and 3D in the UI | yes (wgpu) | yes | limited | with your own code | limited | WebGL |
@@ -86,16 +86,20 @@ From one IR the same code runs two ways: an **interpreter** while you develop (`
 | | |
 |---|---|
 | Crates | 9 (`weft-schema` … `weft-cli`) |
-| Rust code | ~13,100 lines |
-| Tests | 66 unit + `.test.weft` |
-| Elements | 65 · Kit components 14 · themes 4×2 |
-| Words (en / ru / uz) | 169 |
-| Release binary | 5.3 MB (counter) |
+| Rust code | ~34,000 lines, tests included |
+| Tests | about 270 + `.test.weft` |
+| Elements | 36 · Kit components 18 · themes 4×2 |
+| Words (en / ru / uz) | 179 |
+| Release binary | 6.5 MB (counter) |
 
-The system diagram (crates and how they fit together): [architecture.html](../architecture.html).
+The system diagram (crates and how they fit together): [architecture.html](../../architecture.html).
 
 ## Examples
 
-{{examples}}
+The files are in the `examples` folder; any of them starts with `weft run examples/counter.weft`.
+
+<!-- examples -->
+
+This guide is also a site: `weft docs` in the Weft folder writes it to `site/`. Only there are the pages made from the program itself: Elements (every property with its type and default), Components, Themes and the word table.
 
 Next: [Getting started](01-start.md) → [Step by step](02-tutorial.md) → [Language](03-language.md) → [Multi-file projects](04-project.md) → [Weft Studio](07-studio.md).

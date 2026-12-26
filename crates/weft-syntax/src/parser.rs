@@ -144,7 +144,39 @@ impl<'s> Parser<'s> {
     }
     fn err_here<T>(&self, what: &str) -> PResult<T> {
         let t = self.peek();
+        if t.tok == Tok::Eof
+            && let Some(span) = self.unclosed()
+        {
+            return Err(Diagnostic::new("this block is never closed; add `}`", span));
+        }
         Err(Diagnostic::new(format!("expected {what}, found {}", describe(&t.tok)), t.span))
+    }
+    /// The block without its `}`: the first one whose `}` stands further left than the block itself,
+    /// or else the last one that is open at the end.
+    fn unclosed(&self) -> Option<Span> {
+        let indent = |s: Span| {
+            let line = &self.src[..s.start as usize];
+            let line = &self.src[line.rfind('\n').map_or(0, |n| n + 1)..];
+            line.len() - line.trim_start_matches([' ', '\t']).len()
+        };
+        let (mut open, mut shifted) = (Vec::new(), None);
+        for (i, t) in self.toks.iter().enumerate() {
+            match t.tok {
+                Tok::LBrace => open.push(match self.toks[..i].last() {
+                    Some(name) if !t.newline_before => name.span.to(t.span),
+                    _ => t.span,
+                }),
+                Tok::RBrace => {
+                    let block = open.pop()?;
+                    if t.newline_before && indent(t.span) < indent(block) {
+                        shifted = shifted.or(Some(block));
+                    }
+                }
+                _ => {}
+            }
+        }
+        let last = open.pop()?;
+        shifted.or(Some(last))
     }
     fn expect(&mut self, t: &Tok) -> PResult<Span> {
         if self.at(t) { Ok(self.next().span) } else { self.err_here(&format!("`{}`", punct(t))) }
@@ -347,6 +379,8 @@ impl<'s> Parser<'s> {
                 // `preview StatCard { label: "Visits" }`: sample data for `weft run --component`.
                 self.next();
                 doc.previews.push(self.element()?);
+            } else if self.at(&Tok::RBrace) {
+                return Err(Diagnostic::new("every block is closed already; remove the extra `}`", self.peek().span));
             } else {
                 let el = self.element()?;
                 if doc.root.is_some() {
@@ -701,6 +735,10 @@ impl<'s> Parser<'s> {
     }
 
     fn ty(&mut self) -> PResult<Type> {
+        self.nested(Self::ty_inner)
+    }
+
+    fn ty_inner(&mut self) -> PResult<Type> {
         let name = self.ident("a type such as `int`, `string`, `list<int>`")?;
         if name.name == "list" && self.eat(&Tok::Lt) {
             let inner = self.ty()?;
