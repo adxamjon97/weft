@@ -34,7 +34,7 @@ svg-text = ["svg", "resvg/text", "resvg/fontdb"]
 
 [dependencies]
 weft-schema.workspace = true
-taffy = { version = "0.16", default-features = false, features = ["std", "flexbox", "grid", "taffy_tree", "content_size"] }
+taffy = { version = "0.17", default-features = false, features = ["std", "flexbox", "grid", "taffy_tree", "content_size"] }
 cosmic-text = { version = "0.19", default-features = false, features = ["std", "swash", "fontconfig"] }
 sys-locale = "0.3"
 unicode-script = "0.5"
